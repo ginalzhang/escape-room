@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { canOccupy, resolveWalk, resolveWalkPosition, walkStep } from './movement';
+import { canOccupy, resolveWalk, resolveWalkPosition, walkDirection, walkStep } from './movement';
 
 describe('first-person walking bounds', () => {
   it('blocks the tower wall and large furniture but allows sliding', () => {
@@ -11,6 +11,25 @@ describe('first-person walking bounds', () => {
     expect(canOccupy(0, 2.5)).toBe(true);
     expect(resolveWalk(0, 2.5, 0, 5)).toEqual([0, 2.5]);
     expect(resolveWalk(0, 1.2, 0.5, 0.5)).toEqual([0.5, 1.2]);
+  });
+
+  it.each([
+    ['w', 'arrowup', [1, 0]],
+    ['s', 'arrowdown', [-1, 0]],
+    ['a', 'arrowleft', [0, -1]],
+    ['d', 'arrowright', [0, 1]],
+  ])('walks in the same direction with %s and %s', (letter, arrow, direction) => {
+    const held = new Set([letter, arrow]);
+    expect(walkDirection(held)).toEqual(direction);
+    held.delete(letter);
+    expect(walkDirection(held)).toEqual(direction);
+    held.add(letter);
+    held.delete(arrow);
+    expect(walkDirection(held)).toEqual(direction);
+  });
+
+  it('cancels opposite directions across key sets', () => {
+    expect(walkDirection(new Set(['w', 'arrowdown', 'd', 'arrowleft']))).toEqual([0, 0]);
   });
 
   it('normalizes diagonal speed and clamps a long frame after tab suspension', () => {

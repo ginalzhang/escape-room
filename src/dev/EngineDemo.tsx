@@ -78,7 +78,7 @@ export function EngineDemo() {
     </div>}
 
     {!locked && playing && !active && <div className="resume-panel">
-      <h2>Explore the tower</h2><p>WASD to walk · move the mouse to look · aim the center reticle and click to inspect · Esc to pause.</p>
+      <h2>Explore the tower</h2><p>WASD or arrow keys to walk · move the mouse to look · aim the center reticle and click to inspect · Esc to pause.</p>
       <button className="primary" onClick={requestLook}>Resume exploring</button>
       <p className="resume-note">The curved stairs lead to the loft. The clues and exit are on the main floor.</p>
     </div>}

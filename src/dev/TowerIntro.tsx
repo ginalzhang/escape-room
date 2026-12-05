@@ -7,7 +7,7 @@ type IntroPhase = 'arrival' | 'approaching' | 'at-base' | 'climbing' | 'dialogue
 const dialogue = [
   'You found my tower. I feared the path had forgotten me.',
   'The blue braid brought you here. I can only stay long enough to show you the way.',
-  'Walk with W, A, S, and D. Move the mouse to look. Aim at an object and click to inspect it. Press Esc to free the mouse.',
+  'Walk with W, A, S, and D or the arrow keys. Move the mouse to look. Aim at an object and click to inspect it. Press Esc to free the mouse.',
   'Start with the painted mural. Its clues lead through the chest, the clock, and the music box.',
   'Find the golden key and open the door before the final chime. Perhaps I’m only a memory now. If I fade, keep going.',
 ];
