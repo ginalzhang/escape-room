@@ -28,6 +28,23 @@ export function resolveWalk(x: number, z: number, nextX: number, nextZ: number):
   return [resolvedX, resolvedZ];
 }
 
+const directionKeys = {
+  forward: ['w', 'arrowup'],
+  backward: ['s', 'arrowdown'],
+  left: ['a', 'arrowleft'],
+  right: ['d', 'arrowright'],
+};
+
+export const movementKeys = new Set(Object.values(directionKeys).flat());
+
+export function walkDirection(heldKeys: ReadonlySet<string>): [number, number] {
+  const isHeld = (keys: string[]) => Number(keys.some(key => heldKeys.has(key)));
+  return [
+    isHeld(directionKeys.forward) - isHeld(directionKeys.backward),
+    isHeld(directionKeys.right) - isHeld(directionKeys.left),
+  ];
+}
+
 export function walkStep(forward: number, strafe: number, frameDelta: number): [number, number] {
   const length = Math.hypot(forward, strafe);
   if (!length) return [0, 0];

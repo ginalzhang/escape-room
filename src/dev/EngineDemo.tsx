@@ -75,14 +75,14 @@ export function EngineDemo() {
     </div>}
 
     {!locked && playing && !active && <div className="resume-panel">
-      <h2>Explore the tower</h2><p>WASD to walk · move the mouse to look · aim the center reticle and click to inspect · Esc to pause.</p>
+      <h2>Explore the tower</h2><p>WASD or arrow keys to walk · move the mouse to look · aim the center reticle and click to inspect · Esc to pause.</p>
       <button className="primary" onClick={requestLook}>Resume exploring</button>
       <p className="resume-note">Find the mural, chest, clock, music box, and door on this floor.</p>
     </div>}
 
     {state.status === 'idle' && <div className="welcome-overlay"><div className="welcome-card">
       <span className="tower-mark" aria-hidden="true">♜</span><h2>Before the final chime</h2><p>{room.introduction}</p>
-      <p className="control-help">WASD to walk. Mouse to look. Aim and click to inspect. Esc pauses mouse-look.</p>
+      <p className="control-help">WASD or arrow keys to walk. Mouse to look. Aim and click to inspect. Esc pauses mouse-look.</p>
       <button className="primary" onClick={() => { actions.startGame(); requestLook(); }}>Start the adventure</button>
     </div></div>}
 

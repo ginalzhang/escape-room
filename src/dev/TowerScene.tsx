@@ -3,7 +3,7 @@ import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import { PointerLockControls } from 'three/addons/controls/PointerLockControls.js';
 import { BackSide, Object3D, Raycaster, Vector2 } from 'three';
 import { useGame } from '../game/useGame';
-import { resolveWalk, walkStep } from './movement';
+import { movementKeys, resolveWalk, walkDirection, walkStep } from './movement';
 import { TowerArchitecture } from './TowerArchitecture';
 
 const EYE_HEIGHT = 1.65;
@@ -49,7 +49,7 @@ function FirstPersonRig({ onLookAt, onInspect }: { onLookAt: (id: string | null)
       if (document.pointerLockElement !== gl.domElement) return;
       if (event.target instanceof HTMLElement && (event.target.isContentEditable || ['INPUT', 'TEXTAREA'].includes(event.target.tagName))) return;
       const key = event.key.toLowerCase();
-      if (['w', 'a', 's', 'd'].includes(key)) { keys.current.add(key); event.preventDefault(); }
+      if (movementKeys.has(key)) { keys.current.add(key); event.preventDefault(); }
     };
     const onUp = (event: KeyboardEvent) => keys.current.delete(event.key.toLowerCase());
     const clear = () => keys.current.clear();
@@ -86,8 +86,7 @@ function FirstPersonRig({ onLookAt, onInspect }: { onLookAt: (id: string | null)
       if (lastTarget.current !== null) { lastTarget.current = null; onLookAt(null); }
       return;
     }
-    const forward = Number(keys.current.has('w')) - Number(keys.current.has('s'));
-    const strafe = Number(keys.current.has('d')) - Number(keys.current.has('a'));
+    const [forward, strafe] = walkDirection(keys.current);
     if (forward || strafe) {
       const [forwardDistance, strafeDistance] = walkStep(forward, strafe, delta);
       const oldX = camera.position.x;
