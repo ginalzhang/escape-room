@@ -39,5 +39,5 @@ export const rapunzelRoom: RoomDefinition = {
   ],
   exitRequirements: { solvedPuzzleIds: ['chest-code', 'clock-time', 'music-box-riddle'], itemIds: ['golden-key'] },
   winMessage: 'The golden key turns. Rapunzel steps into the morning light, free before the final chime!',
-  loseMessage: 'The final chime sounds, and the tower settles into sleep. Try again to set Rapunzel free.',
+  loseMessage: 'The final chime sounds. The tower door stays sealed, and Rapunzel’s voice fades from the window. The story can begin again.',
 };

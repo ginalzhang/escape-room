@@ -1,9 +1,9 @@
 import { useCallback, useEffect, useMemo, useRef } from 'react';
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import { PointerLockControls } from 'three/addons/controls/PointerLockControls.js';
-import { BackSide, Object3D, Raycaster, Vector2 } from 'three';
+import { BackSide, CanvasTexture, Object3D, Raycaster, SRGBColorSpace, Vector2 } from 'three';
 import { useGame } from '../game/useGame';
-import { movementKeys, resolveWalk, walkDirection, walkStep } from './movement';
+import { movementKeys, resolveWalkPosition, walkDirection, walkStep } from './movement';
 import { TowerArchitecture } from './TowerArchitecture';
 
 const EYE_HEIGHT = 1.65;
@@ -26,6 +26,7 @@ function FirstPersonRig({ onLookAt, onInspect }: { onLookAt: (id: string | null)
   const raycaster = useMemo(() => new Raycaster(), []);
   const keys = useRef(new Set<string>());
   const lastTarget = useRef<string | null>(null);
+  const elevation = useRef(0);
 
   const findTarget = useCallback(() => {
     raycaster.setFromCamera(CENTER, camera);
@@ -36,6 +37,7 @@ function FirstPersonRig({ onLookAt, onInspect }: { onLookAt: (id: string | null)
 
   useEffect(() => {
     camera.position.set(...START_POSITION);
+    elevation.current = 0;
     camera.rotation.set(0, 0, 0);
     keys.current.clear();
     lastTarget.current = null;
@@ -93,8 +95,9 @@ function FirstPersonRig({ onLookAt, onInspect }: { onLookAt: (id: string | null)
       const oldZ = camera.position.z;
       controlsRef.current?.moveForward(forwardDistance);
       controlsRef.current?.moveRight(strafeDistance);
-      const [x, z] = resolveWalk(oldX, oldZ, camera.position.x, camera.position.z);
-      camera.position.set(x, EYE_HEIGHT, z);
+      const [x, z, floorHeight] = resolveWalkPosition(oldX, oldZ, elevation.current, camera.position.x, camera.position.z);
+      elevation.current = floorHeight;
+      camera.position.set(x, EYE_HEIGHT + floorHeight, z);
     }
     const target = findTarget();
     if (target !== lastTarget.current) { lastTarget.current = target; onLookAt(target); }
@@ -104,6 +107,54 @@ function FirstPersonRig({ onLookAt, onInspect }: { onLookAt: (id: string | null)
 
 function RoomShell() {
   const posts = Array.from({ length: 12 }, (_, i) => i * Math.PI / 6);
+  const mural = useMemo(() => {
+    const canvas = document.createElement('canvas');
+    canvas.width = 2048;
+    canvas.height = 1024;
+    const context = canvas.getContext('2d');
+    if (!context) return null;
+    context.fillStyle = '#e9d3a1';
+    context.fillRect(0, 0, canvas.width, canvas.height);
+    // Painted vines and sunflowers wrap around the plaster like the reference.
+    for (let panel = 0; panel < 12; panel++) {
+      const origin = panel * canvas.width / 12;
+      const center = origin + canvas.width / 24;
+      context.strokeStyle = panel % 2 ? '#b37e57' : '#9a7655';
+      context.lineWidth = 7;
+      context.beginPath();
+      context.moveTo(center - 55, 980);
+      context.bezierCurveTo(center + 55, 775, center - 85, 610, center + 30, 250);
+      context.stroke();
+      for (let leaf = 0; leaf < 6; leaf++) {
+        const y = 780 - leaf * 100;
+        const side = leaf % 2 ? 1 : -1;
+        context.save();
+        context.translate(center + side * (20 + leaf * 5), y);
+        context.rotate(side * 0.7);
+        context.fillStyle = leaf % 3 ? '#8b8d59' : '#b59b59';
+        context.beginPath();
+        context.ellipse(side * 25, 0, 34, 12, 0, 0, Math.PI * 2);
+        context.fill();
+        context.restore();
+      }
+      const blossomY = 260 + panel % 3 * 70;
+      for (let petal = 0; petal < 8; petal++) {
+        const angle = petal * Math.PI / 4;
+        context.fillStyle = panel % 3 ? '#c88d5b' : '#c9ad65';
+        context.beginPath();
+        context.ellipse(center + 30 + Math.cos(angle) * 37, blossomY + Math.sin(angle) * 37, 28, 13, angle, 0, Math.PI * 2);
+        context.fill();
+      }
+      context.fillStyle = '#a55b46';
+      context.beginPath();
+      context.arc(center + 30, blossomY, 19, 0, Math.PI * 2);
+      context.fill();
+    }
+    const texture = new CanvasTexture(canvas);
+    texture.colorSpace = SRGBColorSpace;
+    return texture;
+  }, []);
+  useEffect(() => () => mural?.dispose(), [mural]);
   return <>
     <color attach="background" args={['#b69a7b']} />
     <ambientLight intensity={1.5} />
@@ -114,7 +165,7 @@ function RoomShell() {
     </mesh>
     <mesh position={[0, 2.7, 0]}>
       <cylinderGeometry args={[5.2, 5.2, 5.4, 48, 1, true]} />
-      <meshStandardMaterial color="#ebd5aa" side={BackSide} roughness={1} />
+      <meshStandardMaterial color="#ffffff" map={mural} side={BackSide} roughness={1} />
     </mesh>
     <mesh position={[0, 5.4, 0]} rotation={[Math.PI / 2, 0, 0]}>
       <circleGeometry args={[5.2, 48]} /><meshStandardMaterial color="#6b4538" side={BackSide} />
