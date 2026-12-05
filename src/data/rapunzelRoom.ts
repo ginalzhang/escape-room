@@ -97,7 +97,7 @@ export const rapunzelRoom: RoomDefinition = {
 
 export const towerIntroDialogue = [
   'You found my tower. I feared the path had forgotten me.',
-  'The blue braid brought you here. I can only stay long enough to show you the way.',
+  'My braid brought you here. I can only stay long enough to show you the way.',
   'Walk with W, A, S, and D or the arrow keys. Move the mouse to look. Aim at an object and click to inspect it. Press Esc to free the mouse.',
   'Start at the stopped wall clock. The clues will guide you from there.',
   'Open the heavy oak door before the final chime. Perhaps I’m only a memory now. If I fade, keep going.',
