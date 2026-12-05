@@ -5,7 +5,7 @@ describe('first-person walking bounds', () => {
   it('blocks the tower wall and large furniture but allows sliding', () => {
     expect(canOccupy(4.5, 0)).toBe(false);
     expect(canOccupy(0, 0)).toBe(false);
-    expect(canOccupy(3.25, -0.4)).toBe(false);
+    expect(canOccupy(-4.05, -2.2)).toBe(false);
     expect(canOccupy(2.8, 2.5)).toBe(false); // staircase
     expect(canOccupy(2.2, -3.2)).toBe(true); // approach to the clock
     expect(canOccupy(0, 2.5)).toBe(true);

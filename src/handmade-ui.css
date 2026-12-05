@@ -74,11 +74,14 @@
 .candle-label span { font-size: 19px; }
 .candle-track { height: 22px; overflow: hidden; border: 3px solid var(--cream); border-radius: 10px; background: #2f211b9e; box-shadow: var(--soft-shadow); }
 .candle-track span { display: block; height: 100%; border-radius: 6px; background: var(--orange); transition: width .4s linear; }
-.inventory-dock { position: absolute; z-index: 2; bottom: clamp(17px, 3vw, 32px); right: clamp(13px, 2.5vw, 34px); pointer-events: none; transform: rotate(1deg); }
+.inventory-dock { position: absolute; z-index: 2; bottom: clamp(17px, 3vw, 32px); right: clamp(13px, 2.5vw, 34px); transform: rotate(1deg); }
 .inventory-dock h2 { width: max-content; margin: 0 0 5px auto; padding: 3px 6px 1px; border-radius: 4px; color: var(--cream); background: #4a2c18bf; font: 500 17px 'Grandstander', cursive; text-shadow: 2px 2px 0 var(--brown-text); }
 .inventory-slots { display: flex; gap: 8px; }
 .inventory-slot-wrap { display: grid; justify-items: center; gap: 4px; }
 .inventory-slot { width: clamp(44px, 5vw, 58px); height: clamp(44px, 5vw, 58px); display: grid; place-items: center; color: var(--cream); background: #39271c91; border: 3px solid var(--cream); border-radius: 8px; box-shadow: var(--soft-shadow); }
+.inventory-slot:disabled { cursor: default; }
+.inventory-slot[aria-pressed="true"] { border-color: var(--sticky); background: #7a4a26da; transform: translateY(-5px) rotate(-2deg); }
+.inventory-slot:focus-visible { outline: 3px solid var(--sticky); outline-offset: 3px; }
 .inventory-slot span { font: 34px/1 'Grandstander', cursive; text-shadow: 2px 2px 0 var(--outline); }
 .inventory-slot svg { width: 32px; height: 32px; color: var(--cream); filter: drop-shadow(2px 2px 0 var(--outline)); }
 .inventory-slot-wrap small { min-width: 21px; padding: 1px 4px 0; color: var(--brown-text); background: var(--cream); border: 1px solid var(--outline); border-radius: 3px; text-align: center; font: 500 12px 'Grandstander', cursive; }
@@ -89,7 +92,7 @@
 .game-feedback { bottom: 104px; max-width: min(500px, 50vw); border: 2px solid var(--outline); border-radius: 3px; color: var(--ink); background: var(--paper); box-shadow: var(--soft-shadow); font: 16px/1.12 'Patrick Hand', cursive; }
 .game-feedback.error { background: #f5d9c6; }
 .game-feedback.success { background: #e8e8bc; }
-.inspection-panel { width: min(460px, calc(100vw - 32px)); max-height: min(70vh, 600px); padding: 25px; border: 3px solid var(--outline); border-radius: 4px; color: var(--ink); background: var(--paper); background-image: repeating-linear-gradient(0deg, transparent 0 31px, #a57c5231 32px 33px); box-shadow: var(--soft-shadow); transform: translate(-50%, -50%) rotate(-1deg); }
+.inspection-panel { left: 50%; width: min(460px, calc(100vw - 32px)); max-height: min(70vh, 600px); padding: 25px; border: 3px solid var(--outline); border-radius: 4px; color: var(--ink); background: var(--paper); background-image: repeating-linear-gradient(0deg, transparent 0 31px, #a57c5231 32px 33px); box-shadow: var(--soft-shadow); transform: translate(-50%, -50%) rotate(-1deg); }
 .inspection-panel h2 { font: 500 28px 'Grandstander', cursive; color: var(--brown-text); }
 .inspection-panel p, .inspection-panel blockquote { font: 19px/1.23 'Patrick Hand', cursive; }
 .inspection-panel .eyebrow, .inspection-panel label { font: 500 13px 'Grandstander', cursive; color: var(--outline); }
@@ -99,6 +102,17 @@
 .inspection-panel .answer-row input { border: 2px solid var(--outline); border-radius: 4px; background: #fffaf0; color: var(--ink); font: 20px 'Patrick Hand', cursive; }
 .inspection-panel .hint { border: 2px solid var(--outline); border-radius: 0; background: var(--sticky); }
 .inspection-panel .inspection-help { font-size: 15px; }
+.inspection-panel .keypad button { border: 2px solid var(--outline); border-radius: 4px; background: var(--wood); color: var(--brown-text); font: 500 17px 'Grandstander', cursive; }
+.inspection-panel .keypad button:hover { background: var(--gold); }
+.drag-help { left: clamp(17px, 3vw, 42px); bottom: 103px; max-width: 300px; border: 2px solid var(--outline); border-radius: 3px; background: var(--paper); color: var(--ink); box-shadow: var(--soft-shadow); font: 16px/1.1 'Patrick Hand', cursive; }
+.menu-revealed-hint { padding-top: 7px; border-top: 1px dashed var(--outline); }
+.welcome-overlay { background: #2b1d1480; }
+.welcome-card, .inactivity-overlay .resume-panel { border: 3px solid var(--outline); border-radius: 5px; background: var(--paper); color: var(--ink); box-shadow: var(--soft-shadow); transform: rotate(-1deg); }
+.inactivity-overlay .resume-panel { transform: translate(-50%, -50%) rotate(-1deg); }
+.welcome-card h2, .inactivity-overlay .resume-panel h2 { font: 500 30px 'Grandstander', cursive; color: var(--brown-text); }
+.welcome-card p, .inactivity-overlay .resume-panel p { color: var(--ink); font: 20px/1.2 'Patrick Hand', cursive; }
+.welcome-card .control-help { background: #ecdabb; }
+.welcome-card .primary, .inactivity-overlay .resume-panel .primary { border: 3px solid var(--outline); border-radius: 5px; background: var(--gold); color: var(--brown-text); box-shadow: var(--soft-shadow); font: 500 19px 'Grandstander', cursive; }
 .debug-shortcuts { position: absolute; z-index: 6; left: 10px; bottom: 100px; width: 170px; max-height: 30vh; overflow: auto; padding: 8px; color: var(--ink); background: var(--paper); border: 2px solid var(--outline); }
 .debug-shortcuts span { font-size: 11px; }
 
@@ -109,6 +123,9 @@
 .intro-skip, .intro-action button { border: 3px solid var(--outline); border-radius: 4px; background: var(--wood); color: var(--brown-text); box-shadow: var(--soft-shadow); font: 500 16px 'Grandstander', cursive; }
 .intro-skip:hover, .intro-action button:hover { background: var(--gold); }
 .intro-action p, .intro-motion-caption { font: 24px/1.1 'Patrick Hand', cursive; }
+.intro-controls p { font: 24px/1.1 'Patrick Hand', cursive; }
+.intro-controls__buttons button { border: 3px solid var(--outline); border-radius: 4px; background: var(--wood); color: var(--brown-text); box-shadow: var(--soft-shadow); font: 500 25px 'Grandstander', cursive; }
+.intro-controls__buttons button:hover, .intro-controls__buttons button:active { background: var(--gold); }
 .ghost-dialogue { border: 3px solid var(--outline); border-radius: 4px; background: var(--paper); box-shadow: var(--soft-shadow); color: var(--ink); }
 .ghost-dialogue__name { border: 3px solid var(--outline); background: var(--gold); color: var(--brown-text); font: 500 19px 'Grandstander', cursive; letter-spacing: .04em; }
 .ghost-dialogue__portrait { border: 3px solid var(--outline); background: var(--paper); box-shadow: var(--soft-shadow); }
@@ -186,6 +203,7 @@
   .inventory-slot-wrap small { font-size: 10px; }
   .game-feedback { bottom: 83px; max-width: calc(100vw - 24px); font-size: 14px; }
   .hint-bubble { bottom: 110px; }
-  .inspection-panel { max-height: calc(100dvh - 120px); padding: 19px; }
+  .inspection-panel { top: 50%; left: 50%; max-height: calc(100dvh - 180px); padding: 19px; transform: translate(-50%, -50%) rotate(-1deg); }
+  .drag-help { left: 12px; bottom: 88px; max-width: 160px; font-size: 14px; }
 }
 @media (prefers-reduced-motion: reduce) { .pause-area, .clues-paper { animation: none; } .sign-plank, .candle-track span { transition: none; } }

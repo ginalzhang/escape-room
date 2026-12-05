@@ -1,18 +1,18 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-labelledby="title desc">
   <title id="title">Rapunzel portrait</title>
-  <desc id="desc">An ink-drawn Rapunzel with a natural face, green eyes, lilac dress, and long translucent blue hair.</desc>
+  <desc id="desc">An ink-drawn Rapunzel with a natural face, green eyes, lilac dress, and long black hair.</desc>
   <defs>
     <radialGradient id="aura"><stop stop-color="#b7efff" stop-opacity=".44"/><stop offset=".72" stop-color="#7ac1ed" stop-opacity=".16"/><stop offset="1" stop-color="#7ac1ed" stop-opacity="0"/></radialGradient>
-    <linearGradient id="hair" x1="0" y1="0" x2=".9" y2="1"><stop stop-color="#c6f4ff" stop-opacity=".83"/><stop offset=".53" stop-color="#76c9ed" stop-opacity=".57"/><stop offset="1" stop-color="#3c89c8" stop-opacity=".26"/></linearGradient>
-    <linearGradient id="hairShade" x1=".1" y1="0" x2="1" y2="1"><stop stop-color="#d9f8ff" stop-opacity=".72"/><stop offset="1" stop-color="#5aa9de" stop-opacity=".34"/></linearGradient>
+    <linearGradient id="hair" x1="0" y1="0" x2=".9" y2="1"><stop stop-color="#424451"/><stop offset=".53" stop-color="#20222d"/><stop offset="1" stop-color="#11151e"/></linearGradient>
+    <linearGradient id="hairShade" x1=".1" y1="0" x2="1" y2="1"><stop stop-color="#5a5b68"/><stop offset="1" stop-color="#191b27"/></linearGradient>
     <linearGradient id="fade" x1="0" y1="0" x2="0" y2="1"><stop offset=".75" stop-color="white"/><stop offset="1" stop-color="black"/></linearGradient>
     <mask id="bottomFade"><rect width="512" height="512" fill="url(#fade)"/></mask>
   </defs>
   <ellipse cx="256" cy="273" rx="222" ry="222" fill="url(#aura)"/>
   <g mask="url(#bottomFade)" stroke="#222336" stroke-linecap="round" stroke-linejoin="round">
-    <!-- Long, see-through hair surrounds an otherwise ordinary girl. -->
+    <!-- Long black hair surrounds an otherwise ordinary girl. -->
     <path d="M132 179C111 105 165 54 244 50c95-7 150 47 144 128-3 72 13 156 43 285-54-3-94-19-130-50-52 37-117 52-206 54 27-90 36-205 37-288Z" fill="url(#hair)" stroke-width="7"/>
-    <path d="M136 170C119 240 125 364 100 450m279-277c6 115 26 213 47 275" fill="none" stroke="#84d5f6" stroke-opacity=".72" stroke-width="11"/>
+    <path d="M136 170C119 240 125 364 100 450m279-277c6 115 26 213 47 275" fill="none" stroke="#777b91" stroke-opacity=".72" stroke-width="11"/>
     <!-- Lilac dress and neck are opaque and warmly colored. -->
     <path d="M154 365c-48 13-72 54-76 124h359c-4-70-33-113-78-123l-45-11-57 24-57-24Z" fill="#af8ebc" stroke-width="7"/>
     <path d="M157 370c-33 15-48 36-51 82 20-26 44-42 69-44m182-38c34 15 50 38 50 81-18-27-43-40-69-43" fill="#d5aed5" stroke-width="5"/>
@@ -25,8 +25,8 @@
     <path d="M161 276c10 10 24 13 35 10m123 0c13 3 26-1 36-11" fill="none" stroke="#d68c93" stroke-opacity=".6" stroke-width="6"/>
     <!-- A loose fringe and strands use sketchy outlines instead of polished highlights. -->
     <path d="M129 206C104 130 151 70 225 61c81-15 139 25 158 86 5 17 5 39-1 60-16-39-38-68-74-85-32 36-85 59-156 66l-23 18Z" fill="url(#hairShade)" stroke-width="7"/>
-    <path d="M156 174c48-72 121-91 169-58-41 2-89 37-169 58Z" fill="#a9e8fa" fill-opacity=".6" stroke-width="4"/>
-    <path d="M132 204c-11 69-5 132-17 202m251-195c19 81 20 147 39 205" fill="none" stroke="#6ac9f2" stroke-opacity=".6" stroke-width="14"/>
+    <path d="M156 174c48-72 121-91 169-58-41 2-89 37-169 58Z" fill="#767887" fill-opacity=".6" stroke-width="4"/>
+    <path d="M132 204c-11 69-5 132-17 202m251-195c19 81 20 147 39 205" fill="none" stroke="#5f6475" stroke-opacity=".6" stroke-width="14"/>
     <!-- OMORI-like compact eyes and restrained expression, with Rapunzel's green irises. -->
     <path d="M177 229c15-11 34-11 48-3m64 0c16-9 35-9 49 3" fill="none" stroke-width="7"/>
     <path d="M169 255c16-17 44-18 59 1-15 18-43 19-59-1Zm115 1c16-18 43-18 59-1-17 19-44 18-59 1Z" fill="#fffaf3" stroke-width="5"/>
@@ -45,7 +45,7 @@
       <path d="M373 254l14-27m-11 46 13-24m-10 43 12-22m-8 43 12-21m-7 39 11-20"/>
       <path d="M113 425l21-27m-19 39 27-35m-23 47 28-34m235-21 20 28m-21-16 24 33m-20-16 26 34"/>
     </g>
-    <path d="M152 180c40-74 113-110 180-77m-196 86c-2 59-7 132-23 197m257-184c12 50 17 119 29 179" fill="none" stroke="#e8faff" stroke-opacity=".72" stroke-width="3" stroke-dasharray="20 10 5 11"/>
+    <path d="M152 180c40-74 113-110 180-77m-196 86c-2 59-7 132-23 197m257-184c12 50 17 119 29 179" fill="none" stroke="#aeb3c3" stroke-opacity=".72" stroke-width="3" stroke-dasharray="20 10 5 11"/>
   </g>
   <path d="m58 155 4 11 11 4-11 4-4 11-4-11-11-4 11-4Zm393 115 3 8 8 3-8 3-3 8-3-8-8-3 8-3Z" fill="#d4f4ff" fill-opacity=".68"/>
 </svg>

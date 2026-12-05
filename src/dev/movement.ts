@@ -11,9 +11,9 @@ const STAIR_RISE = 2.78;
 
 export const furnitureObstacles: Obstacle[] = [
   { minX: -0.86, maxX: 0.86, minZ: -0.8, maxZ: 0.8 }, // center table
-  { minX: -3.15, maxX: -1.8, minZ: -2.9, maxZ: -1.8 }, // chest and dressing table
+  { minX: -3.15, maxX: -1.77, minZ: -2.83, maxZ: -1.43 }, // desk
   { minX: -4.9, maxX: -3.65, minZ: -1.45, maxZ: 0.4 }, // fireplace
-  { minX: 2.86, maxX: 3.64, minZ: -0.79, maxZ: -0.01 }, // music box pedestal
+  { minX: -4.82, maxX: -3.65, minZ: -2.97, maxZ: -1.98 }, // bookcase
 ];
 
 export function canOccupy(x: number, z: number, obstacles = furnitureObstacles): boolean {
