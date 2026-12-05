@@ -119,4 +119,6 @@ export function App() {
 
 This example shows the shared state path. The working `TowerScene` adds first-person controls, center-reticle picking, reach and occlusion checks, all six hotspot meshes, and the HTML overlay. Preserve Person B's scene if it exists when integrating; the placeholder can remain as a separate development view.
 
-For a quick loss-screen check in the Vite development server, open `/?demoSeconds=3`. Open `/?debug=1` for development-only object shortcut buttons in the journal; they call the same `interact` action and remain subject to engine locks. The override and shortcuts are development-only; the production room stays at 600 seconds and uses scene interactions.
+If the ten-minute timer reaches zero before the player escapes, `src/components/game/GameOutcome.tsx` displays a full-screen **You lost** ending with Rapunzel's closing story line, puzzle progress, elapsed time, and **Try again**. That button starts a fresh timed room and resets the camera and progress.
+
+For a quick loss-screen check in the Vite development server, open `/?demoSeconds=3`, click **Skip introduction**, and wait about three seconds. Expect the loss ending, then click **Try again** to see the clock reset to `00:03`. Open `/?debug=1` for development-only object shortcut buttons in the journal; they call the same `interact` action and remain subject to engine locks. The override and shortcuts are development-only; the production room stays at 600 seconds and uses scene interactions.
