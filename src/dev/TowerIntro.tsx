@@ -269,7 +269,7 @@ export function TowerIntro({ onComplete }: { onComplete: () => void }) {
     {(phase === 'approaching' || phase === 'climbing') && <p className="intro-motion-caption">{phase === 'approaching' ? 'Following the path to the tower…' : 'Climbing toward the window…'}</p>}
     {(phase === 'dialogue' || phase === 'dissolving') && <section className="ghost-dialogue" aria-label="Rapunzel speaks">
       <div className="ghost-dialogue__name">RAPUNZEL</div>
-      <div className={`ghost-dialogue__portrait ${phase === 'dissolving' ? 'is-dissolving' : ''}`}><img src="/rapunzel-portrait.png" alt="Spectral Rapunzel, with translucent blue hair" /></div>
+      <div className={`ghost-dialogue__portrait ${phase === 'dissolving' ? 'is-dissolving' : ''}`}><img src="/rapunzel-pfp.png" alt="Rapunzel with long dark hair in an ornate painted portrait" /></div>
       <p aria-live="polite">{phase === 'dissolving' ? '…' : dialogue[line]}</p>
       {phase === 'dialogue' && <button className="ghost-dialogue__next" onClick={nextLine} aria-label="Continue Rapunzel’s dialogue"><span aria-hidden="true">➜</span><small>{line + 1} / {dialogue.length}</small></button>}
     </section>}
