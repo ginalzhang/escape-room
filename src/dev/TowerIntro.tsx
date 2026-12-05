@@ -6,7 +6,7 @@ type IntroPhase = 'arrival' | 'approaching' | 'at-base' | 'climbing' | 'dialogue
 
 const dialogue = [
   'You found my tower. I feared the path had forgotten me.',
-  'The blue braid brought you here. I can only stay long enough to show you the way.',
+  'My braid brought you here. I can only stay long enough to show you the way.',
   'Walk with W, A, S, and D or the arrow keys. Move the mouse to look. Aim at an object and click to inspect it. Press Esc to free the mouse.',
   'Start with the painted mural. Its clues lead through the chest, the clock, and the music box.',
   'Find the golden key and open the door before the final chime. Perhaps I’m only a memory now. If I fade, keep going.',
@@ -178,47 +178,60 @@ function TowerModel({ phase }: { phase: IntroPhase }) {
     </group>
     <group position={[2.45, 20.17, -0.6]}><Roof position={[0, 0, 0]} radius={0.78} height={2.3} /></group>
     {hairStrands.map((curve, index) => <mesh key={index}>
-      <tubeGeometry args={[curve, 180, index === 0 ? 0.075 : 0.046, 6, false]} />
-      <meshStandardMaterial color={index % 2 ? '#a9e2ff' : '#82c6f4'} emissive="#6ebeff" emissiveIntensity={phase === 'climbing' ? 0.9 : 0.55} transparent opacity={0.49} depthWrite={false} />
+      <tubeGeometry args={[curve, 180, index === 0 ? 0.16 : 0.085, 8, false]} />
+      <meshStandardMaterial color={index % 2 ? '#34333d' : '#161720'} emissive="#293447" emissiveIntensity={phase === 'climbing' ? 0.3 : 0.16} roughness={0.48} metalness={0.12} />
     </mesh>)}
   </group>;
 }
 
-function CinematicCamera({ phase, onReached }: { phase: IntroPhase; onReached: (phase: IntroPhase) => void }) {
+const START_POSITION = new Vector3(0.8, 1.7, 34);
+const BASE_POSITION = new Vector3(0.8, 1.7, 3.3);
+const WINDOW_POSITION = new Vector3(0.8, 18.2, 5.1);
+const START_LOOK = new Vector3(0.8, 14, 0);
+const BASE_LOOK = new Vector3(0.8, 2.3, 1.8);
+const WINDOW_LOOK = new Vector3(0.8, 18.5, 2.5);
+
+function CinematicCamera({ phase, movement, onPhaseChange, onReachedWindow }: {
+  phase: IntroPhase;
+  movement: React.RefObject<number>;
+  onPhaseChange: (phase: IntroPhase) => void;
+  onReachedWindow: () => void;
+}) {
   const { camera } = useThree();
-  const start = useRef(new Vector3(0, 13.5, 36));
-  const startLook = useRef(new Vector3(0, 14.8, 0));
-  const currentLook = useRef(new Vector3(0, 14.8, 0));
-  const progress = useRef(0);
-  const reached = useRef(false);
+  const currentLook = useRef(START_LOOK.clone());
+  const travel = useRef(0);
+  const currentPhase = useRef<IntroPhase>('arrival');
   useEffect(() => {
-    if (phase === 'arrival') {
-      camera.position.set(0, 13.5, 36);
-      currentLook.current.set(0, 14.8, 0);
-      camera.lookAt(currentLook.current);
-    }
-    start.current.copy(camera.position);
-    startLook.current.copy(currentLook.current);
-    progress.current = 0;
-    reached.current = false;
-  }, [camera, phase]);
+    camera.position.copy(START_POSITION);
+    camera.lookAt(START_LOOK);
+  }, [camera]);
   useFrame((_, delta) => {
-    if (phase !== 'approaching' && phase !== 'climbing') return;
-    const duration = phase === 'approaching' ? 3.6 : 4.4;
-    progress.current = Math.min(1, progress.current + Math.min(delta, 0.1) / duration);
-    const t = progress.current * progress.current * (3 - 2 * progress.current);
-    const destination = phase === 'approaching' ? new Vector3(0.8, 3.1, 10) : new Vector3(0.8, 18.2, 6.4);
-    const lookDestination = phase === 'approaching' ? new Vector3(0.8, 11.2, 0) : new Vector3(0.8, 18.5, 2.5);
-    camera.position.lerpVectors(start.current, destination, t);
-    currentLook.current.lerpVectors(startLook.current, lookDestination, t);
+    if (phase === 'dialogue' || phase === 'dissolving' || movement.current === 0) return;
+    const direction = movement.current;
+    const duration = travel.current < 1 || (travel.current === 1 && direction < 0) ? 4.5 : 5.5;
+    travel.current = Math.max(0, Math.min(2, travel.current + direction * Math.min(delta, 0.1) / duration));
+    const climbing = travel.current > 1;
+    const t = climbing ? travel.current - 1 : travel.current;
+    camera.position.lerpVectors(climbing ? BASE_POSITION : START_POSITION, climbing ? WINDOW_POSITION : BASE_POSITION, t);
+    currentLook.current.lerpVectors(climbing ? BASE_LOOK : START_LOOK, climbing ? WINDOW_LOOK : BASE_LOOK, t);
     camera.lookAt(currentLook.current);
-    if (progress.current >= 1 && !reached.current) { reached.current = true; onReached(phase); }
+    if (travel.current >= 2) { onReachedWindow(); return; }
+    const nextPhase: IntroPhase = travel.current === 0 ? 'arrival' : climbing ? 'climbing' : travel.current >= 0.99 ? 'at-base' : 'approaching';
+    if (nextPhase !== currentPhase.current) {
+      currentPhase.current = nextPhase;
+      onPhaseChange(nextPhase);
+    }
   });
   return null;
 }
 
-function ExteriorScene({ phase, onReached }: { phase: IntroPhase; onReached: (phase: IntroPhase) => void }) {
-  return <Canvas shadows dpr={[1, 1.5]} camera={{ position: [0, 13.5, 36], fov: 48, near: 0.1, far: 100 }}>
+function ExteriorScene({ phase, movement, onPhaseChange, onReachedWindow }: {
+  phase: IntroPhase;
+  movement: React.RefObject<number>;
+  onPhaseChange: (phase: IntroPhase) => void;
+  onReachedWindow: () => void;
+}) {
+  return <Canvas shadows dpr={[1, 1.5]} camera={{ position: [0.8, 1.7, 34], fov: 68, near: 0.1, far: 100 }}>
     <color attach="background" args={['#b9b4c4']} />
     <fog attach="fog" args={['#b9b4c4', 48, 90]} />
     <ambientLight intensity={1.6} />
@@ -228,17 +241,49 @@ function ExteriorScene({ phase, onReached }: { phase: IntroPhase; onReached: (ph
       <circleGeometry args={[44, 64]} /><meshStandardMaterial color="#697c6d" side={DoubleSide} roughness={1} />
     </mesh>
     <TowerModel phase={phase} />
-    <CinematicCamera phase={phase} onReached={onReached} />
+    <CinematicCamera phase={phase} movement={movement} onPhaseChange={onPhaseChange} onReachedWindow={onReachedWindow} />
   </Canvas>;
 }
 
 export function TowerIntro({ onComplete }: { onComplete: () => void }) {
   const [phase, setPhase] = useState<IntroPhase>('arrival');
   const [line, setLine] = useState(0);
-  const onReached = useCallback((reachedPhase: IntroPhase) => {
-    if (reachedPhase === 'approaching') setPhase('at-base');
-    if (reachedPhase === 'climbing') setPhase('dialogue');
+  const movement = useRef(0);
+  const pressedKeys = useRef(new Set<string>());
+  const pointerDirection = useRef(0);
+  const updateMovement = useCallback(() => {
+    const up = pressedKeys.current.has('arrowup') || pressedKeys.current.has('w');
+    const down = pressedKeys.current.has('arrowdown') || pressedKeys.current.has('s');
+    movement.current = (Number(up) - Number(down)) || pointerDirection.current;
   }, []);
+  useEffect(() => {
+    const onKeyDown = (event: KeyboardEvent) => {
+      const key = event.key.toLowerCase();
+      if (!['arrowup', 'arrowdown', 'w', 's'].includes(key)) return;
+      event.preventDefault();
+      pressedKeys.current.add(key);
+      updateMovement();
+    };
+    const onKeyUp = (event: KeyboardEvent) => {
+      pressedKeys.current.delete(event.key.toLowerCase());
+      updateMovement();
+    };
+    const onBlur = () => { pressedKeys.current.clear(); pointerDirection.current = 0; updateMovement(); };
+    window.addEventListener('keydown', onKeyDown);
+    window.addEventListener('keyup', onKeyUp);
+    window.addEventListener('blur', onBlur);
+    return () => {
+      window.removeEventListener('keydown', onKeyDown);
+      window.removeEventListener('keyup', onKeyUp);
+      window.removeEventListener('blur', onBlur);
+    };
+  }, [updateMovement]);
+  const holdPointer = (direction: number) => (event: React.PointerEvent<HTMLButtonElement>) => {
+    event.currentTarget.setPointerCapture(event.pointerId);
+    pointerDirection.current = direction;
+    updateMovement();
+  };
+  const releasePointer = () => { pointerDirection.current = 0; updateMovement(); };
   const nextLine = useCallback(() => {
     if (line < dialogue.length - 1) setLine(current => current + 1);
     else setPhase('dissolving');
@@ -259,14 +304,19 @@ export function TowerIntro({ onComplete }: { onComplete: () => void }) {
     return () => window.clearTimeout(timeout);
   }, [onComplete, phase]);
   return <div className={`tower-intro tower-intro--${phase}`}>
-    <div className="intro-scene"><ExteriorScene phase={phase} onReached={onReached} /></div>
+    <div className="intro-scene"><ExteriorScene phase={phase} movement={movement} onPhaseChange={setPhase} onReachedWindow={() => setPhase('dialogue')} /></div>
     <div className="intro-vignette" aria-hidden="true" />
-    {(phase === 'dialogue' || phase === 'dissolving') && <div className={`intro-window-ghost ${phase === 'dissolving' ? 'is-dissolving' : ''}`} aria-hidden="true"><img src="/rapunzel-portrait.png" alt="" /></div>}
+    {(phase === 'dialogue' || phase === 'dissolving') && <div className={`intro-window-ghost ${phase === 'dissolving' ? 'is-dissolving' : ''}`} aria-hidden="true"><img src="/rapunzel-portrait.svg" alt="" /></div>}
     <div className="intro-heading"><span>Rapunzel’s Clock Tower</span><small>{phase === 'arrival' || phase === 'approaching' ? 'The tower at dusk' : 'A voice in the window'}</small></div>
     <button className="intro-skip" onClick={onComplete}>Skip introduction</button>
-    {phase === 'arrival' && <div className="intro-action"><p>A pale blue braid trails from the highest window.</p><button onClick={() => setPhase('approaching')}>Approach the tower <span aria-hidden="true">→</span></button></div>}
-    {phase === 'at-base' && <div className="intro-action"><p>The braid glimmers like moonlight. It feels almost weightless.</p><button onClick={() => setPhase('climbing')}>Climb the spectral hair <span aria-hidden="true">↑</span></button></div>}
-    {(phase === 'approaching' || phase === 'climbing') && <p className="intro-motion-caption">{phase === 'approaching' ? 'Following the path to the tower…' : 'Climbing toward the window…'}</p>}
+    {phase !== 'dialogue' && phase !== 'dissolving' && <div className="intro-controls">
+      <p>{phase === 'arrival' ? 'Rapunzel’s long black braid hangs from the tower. Walk toward it.' : phase === 'approaching' ? 'Keep walking toward the braid.' : phase === 'at-base' ? 'You reached her braid. Climb to the window.' : 'Climb up her braid to reach the window.'}</p>
+      <div className="intro-controls__buttons">
+        <button onPointerDown={holdPointer(1)} onPointerUp={releasePointer} onPointerCancel={releasePointer}>↑ <span>Hold to move / climb</span></button>
+        <button onPointerDown={holdPointer(-1)} onPointerUp={releasePointer} onPointerCancel={releasePointer}>↓ <span>Hold to back up / descend</span></button>
+      </div>
+      <small>Keyboard: ↑ / W forward · ↓ / S back</small>
+    </div>}
     {(phase === 'dialogue' || phase === 'dissolving') && <section className="ghost-dialogue" aria-label="Rapunzel speaks">
       <div className="ghost-dialogue__name">RAPUNZEL</div>
       <div className={`ghost-dialogue__portrait ${phase === 'dissolving' ? 'is-dissolving' : ''}`}><img src="/rapunzel-pfp.png" alt="Rapunzel with long dark hair in an ornate painted portrait" /></div>
