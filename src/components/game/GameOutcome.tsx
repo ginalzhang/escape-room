@@ -1,8 +1,8 @@
 import { useEffect, useRef } from 'react';
 import { useGame } from '../../game/useGame';
 
-export function GameOutcome() {
-  const { room, state, elapsedSeconds, actions } = useGame();
+export function GameOutcome({ onPlayAgain }: { onPlayAgain: () => void }) {
+  const { room, state, elapsedSeconds } = useGame();
   const playAgainRef = useRef<HTMLButtonElement>(null);
   useEffect(() => {
     if (state.status === 'won' || state.status === 'lost') playAgainRef.current?.focus();
@@ -24,7 +24,7 @@ export function GameOutcome() {
         <span><strong>{state.solvedPuzzleIds.length} / {room.puzzles.length}</strong> puzzles solved</span>
         <span><strong>{Math.floor(elapsedSeconds / 60)}m {String(elapsedSeconds % 60).padStart(2, '0')}s</strong> in the tower</span>
       </div>
-      <button ref={playAgainRef} type="button" onClick={actions.restartGame}>Try again</button>
+      <button ref={playAgainRef} type="button" onClick={onPlayAgain}>Try again</button>
     </section>
   </div>;
   if (state.status !== 'won') return null;
@@ -34,7 +34,7 @@ export function GameOutcome() {
       <h2 id="outcome-title">The tower opens!</h2>
       <p id="outcome-message">{room.winMessage}</p>
       <p>Time played: {Math.floor(elapsedSeconds / 60)}m {String(elapsedSeconds % 60).padStart(2, '0')}s</p>
-      <button ref={playAgainRef} type="button" onClick={actions.restartGame}>Play Again</button>
+      <button ref={playAgainRef} type="button" onClick={onPlayAgain}>Play Again</button>
     </section>
   </div>;
 }

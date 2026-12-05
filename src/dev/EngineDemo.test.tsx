@@ -1,0 +1,65 @@
+import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { rapunzelRoom } from '../data/rapunzelRoom';
+import { GameProvider } from '../game/GameProvider';
+import { EngineDemo } from './EngineDemo';
+
+vi.mock('./TowerScene', () => ({
+  TowerScene: ({ onInspect, dragLook }: { onInspect: (id: string) => void; dragLook: boolean }) =>
+    <button type="button" disabled={!dragLook} onClick={() => onInspect('wall-clock')}>Inspect clock</button>,
+}));
+
+vi.mock('./TowerIntro', () => ({
+  TowerIntro: ({ onComplete }: { onComplete: () => void }) =>
+    <button type="button" onClick={onComplete}>Skip introduction</button>,
+}));
+
+function startGame() {
+  vi.useFakeTimers();
+  render(<GameProvider room={rapunzelRoom}><EngineDemo /></GameProvider>);
+  fireEvent.click(screen.getByRole('button', { name: 'Skip introduction' }));
+  expect(screen.getByRole('heading', { name: 'Explore the tower' })).toBeTruthy();
+  fireEvent.click(screen.getByRole('button', { name: 'Start the adventure' }));
+}
+
+const idleCard = () => screen.queryByRole('dialog', { name: 'Explore the tower' });
+const advance = (ms: number) => act(() => { vi.advanceTimersByTime(ms); });
+
+afterEach(() => {
+  cleanup();
+  vi.useRealTimers();
+});
+
+describe('Explore the tower card', () => {
+  it('skips the card on an inspection close and after releasing controls', () => {
+    startGame();
+    fireEvent.click(screen.getByRole('button', { name: 'Inspect clock' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Close' }));
+    expect(idleCard()).toBeNull();
+    expect((screen.getByRole('button', { name: 'Inspect clock' }) as HTMLButtonElement).disabled).toBe(false);
+
+    fireEvent.keyDown(window, { key: 'Escape' });
+    expect(idleCard()).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Resume exploring' }));
+    expect((screen.getByRole('button', { name: 'Inspect clock' }) as HTMLButtonElement).disabled).toBe(false);
+  });
+
+  it('waits three minutes since the last input and preserves an unfinished answer', () => {
+    startGame();
+    fireEvent.click(screen.getByRole('button', { name: 'Inspect clock' }));
+    const code = screen.getByLabelText('Code') as HTMLInputElement;
+    advance(120_000);
+    fireEvent.keyDown(code, { key: '3' });
+    fireEvent.change(code, { target: { value: '3' } });
+    advance(179_999);
+    expect(idleCard()).toBeNull();
+    advance(1);
+    expect(idleCard()).toBeTruthy();
+    expect(screen.getByRole('timer').getAttribute('aria-label')).toBe('Time remaining: 05:00');
+
+    fireEvent.click(screen.getByRole('button', { name: 'Return to clue' }));
+    expect(idleCard()).toBeNull();
+    expect(code.value).toBe('3');
+    expect(document.activeElement).toBe(code);
+  });
+});

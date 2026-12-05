@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import { CatmullRomCurve3, DoubleSide, Vector3 } from 'three';
 
 const WOOD = '#4b3029';
@@ -111,20 +112,21 @@ function PottedPlant({ position, scale = 1 }: { position: [number, number, numbe
   </group>;
 }
 
-function Bookcase() {
+function Bookcase({ children }: { children?: ReactNode }) {
   const bookColors = ['#855d4f', '#c0a66d', '#6e7656', '#9b756a', '#d1b98b'];
   return <group position={[-4.25, 0, -2.5]} rotation={[0, -0.48, 0]}>
     <mesh position={[0, 1.27, 0]}><boxGeometry args={[1.05, 2.5, 0.43]} /><meshStandardMaterial color={WOOD} /></mesh>
     {[0.5, 1.14, 1.78].map(y => <mesh key={y} position={[0, y, 0.24]}><boxGeometry args={[0.96, 0.08, 0.55]} /><meshStandardMaterial color={WOOD_LIGHT} /></mesh>)}
+    {children}
     {bookColors.map((color, i) => <mesh key={i} position={[-0.35 + i * 0.17, 1.48, 0.28]}>
       <boxGeometry args={[0.13, 0.48 + (i % 2) * 0.09, 0.28]} /><meshStandardMaterial color={color} />
     </mesh>)}
   </group>;
 }
 
-function Furnishings() {
+function Furnishings({ lockbox }: { lockbox?: ReactNode }) {
   return <group>
-    <Bookcase />
+    <Bookcase>{lockbox}</Bookcase>
     <PottedPlant position={[-3.3, 0, -3.4]} scale={0.75} />
     <PottedPlant position={[2.55, 2.98, -3.95]} scale={0.7} />
     <PottedPlant position={[-2.55, 2.98, -3.95]} scale={0.6} />
@@ -136,7 +138,7 @@ function Furnishings() {
   </group>;
 }
 
-export function TowerArchitecture() {
+export function TowerArchitecture({ lockbox }: { lockbox?: ReactNode }) {
   return <group>
     <FloorPattern />
     <TimberArches />
@@ -145,6 +147,6 @@ export function TowerArchitecture() {
     <Window x={-3.65} z={-3.35} />
     <Window x={3.65} z={-3.35} />
     <Curtains />
-    <Furnishings />
+    <Furnishings lockbox={lockbox} />
   </group>;
 }

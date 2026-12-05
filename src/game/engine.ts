@@ -1,16 +1,18 @@
-import type { GameEvent, GameState, Requirement, RoomDefinition } from './types';
+import type { GameEvent, GameState, HintDefinition, HotspotDefinition, Requirement, RoomDefinition } from './types';
 
 export function createInitialState(): GameState {
   return {
     status: 'idle', sessionId: 0, startedAt: null, deadlineAt: null, endedAt: null,
     collectedClueIds: [], collectedItemIds: [], solvedPuzzleIds: [],
-    revealedHintIds: [], activeHotspotId: null, feedback: null,
+    revealedHintIds: [], activeHotspotId: null, selectedItemId: null, unlockedHotspotIds: [], feedback: null,
   };
 }
 
 export function meetsRequirements(state: GameState, requirement?: Requirement): boolean {
   return (!requirement?.solvedPuzzleIds || requirement.solvedPuzzleIds.every(id => state.solvedPuzzleIds.includes(id)))
-    && (!requirement?.itemIds || requirement.itemIds.every(id => state.collectedItemIds.includes(id)));
+    && (!requirement?.itemIds || requirement.itemIds.every(id => state.collectedItemIds.includes(id)))
+    && (!requirement?.clueIds || requirement.clueIds.every(id => state.collectedClueIds.includes(id)))
+    && (!requirement?.unlockedHotspotIds || requirement.unlockedHotspotIds.every(id => state.unlockedHotspotIds.includes(id)));
 }
 
 export function normalizeText(value: string): string {
@@ -54,6 +56,34 @@ function start(room: RoomDefinition, now: number, sessionId: number): GameState 
   };
 }
 
+function revealItem(state: GameState, hotspot: HotspotDefinition): GameState {
+  const hidden = hotspot.hiddenItem;
+  if (!hidden || state.collectedItemIds.includes(hidden.itemId)) return state;
+  return withFeedback({ ...state, collectedItemIds: addUnique(state.collectedItemIds, [hidden.itemId]) },
+    'success', hidden.foundMessage, { hotspotId: hotspot.id });
+}
+
+function useSelectedItem(state: GameState, hotspot: HotspotDefinition): GameState {
+  if (!hotspot.requiredItemId || state.unlockedHotspotIds.includes(hotspot.id)) return state;
+  if (state.selectedItemId !== hotspot.requiredItemId || !state.collectedItemIds.includes(hotspot.requiredItemId)) {
+    return withFeedback(state, 'info', hotspot.description, { hotspotId: hotspot.id });
+  }
+  return withFeedback({
+    ...state, selectedItemId: null, unlockedHotspotIds: addUnique(state.unlockedHotspotIds, [hotspot.id]),
+  }, 'success', hotspot.unlockedDescription ?? 'The lock opens.', { hotspotId: hotspot.id });
+}
+
+function revealHint(room: RoomDefinition, state: GameState, hint: HintDefinition, now: number,
+  ids: { hotspotId?: string; puzzleId?: string }): GameState {
+  const alreadyRevealed = state.revealedHintIds.includes(hint.id);
+  const penalty = alreadyRevealed ? 0 : (room.hintPenaltySeconds ?? 0) * 1000;
+  const deadlineAt = Math.max(now, (state.deadlineAt ?? now) - penalty);
+  const next = withFeedback({
+    ...state, deadlineAt, revealedHintIds: addUnique(state.revealedHintIds, [hint.id]),
+  }, 'info', hint.text, ids);
+  return transition(room, next, { type: 'TICK' }, now);
+}
+
 /** Pure transition. Supply epoch milliseconds so callers and tests control the clock. */
 export function transition(room: RoomDefinition, state: GameState, event: GameEvent, now: number): GameState {
   if (event.type === 'RESTART') return start(room, now, state.sessionId + 1);
@@ -70,11 +100,20 @@ export function transition(room: RoomDefinition, state: GameState, event: GameEv
   if (event.type === 'CLOSE_INSPECTION') {
     return { ...state, activeHotspotId: null, feedback: null };
   }
+  if (event.type === 'SELECT_ITEM') {
+    if (!state.collectedItemIds.includes(event.itemId)) return state;
+    return { ...state, selectedItemId: state.selectedItemId === event.itemId ? null : event.itemId };
+  }
+  if (event.type === 'INSPECT_CLOSER' || event.type === 'USE_SELECTED_ITEM') {
+    const hotspot = room.hotspots.find(h => h.id === state.activeHotspotId);
+    if (!hotspot) return state;
+    return event.type === 'INSPECT_CLOSER' ? revealItem(state, hotspot) : useSelectedItem(state, hotspot);
+  }
   if (event.type === 'INTERACT') {
     const hotspot = room.hotspots.find(h => h.id === event.hotspotId);
     if (!hotspot) return withFeedback(state, 'error', 'That part of the tower cannot be found.', { hotspotId: event.hotspotId });
     if (!meetsRequirements(state, hotspot.requires)) {
-      return withFeedback(state, 'info', `${hotspot.title} is locked for now. Solve the earlier puzzle first.`, { hotspotId: hotspot.id });
+      return withFeedback(state, 'info', hotspot.lockedDescription ?? `${hotspot.title} is locked for now. Solve the earlier puzzle first.`, { hotspotId: hotspot.id });
     }
     if (hotspot.kind === 'puzzle') {
       const puzzle = room.puzzles.find(p => p.id === hotspot.puzzleId);
@@ -84,17 +123,24 @@ export function transition(room: RoomDefinition, state: GameState, event: GameEv
     }
     const clue = hotspot.kind === 'clue' ? room.clues.find(c => c.id === hotspot.clueId) : undefined;
     if (hotspot.kind === 'clue' && !clue) return withFeedback(state, 'error', 'That clue is missing from this room.', { hotspotId: hotspot.id });
-    return {
+    const inspected: GameState = {
       ...state, activeHotspotId: hotspot.id,
       collectedClueIds: clue ? addUnique(state.collectedClueIds, [clue.id]) : state.collectedClueIds,
       feedback: { kind: 'info', message: hotspot.description, hotspotId: hotspot.id },
     };
+    return inspected.selectedItemId ? useSelectedItem(inspected, hotspot) : inspected;
   }
   if (event.type === 'SUBMIT_ANSWER') {
     const puzzle = room.puzzles.find(p => p.id === event.puzzleId);
     if (!puzzle) return withFeedback(state, 'error', 'That puzzle cannot be found.', { puzzleId: event.puzzleId });
     if (!meetsRequirements(state, puzzle.requires)) {
       return withFeedback(state, 'info', `${puzzle.title} is locked. Solve the earlier puzzle first.`, { puzzleId: puzzle.id });
+    }
+    const hotspot = room.hotspots.find(h => h.puzzleId === puzzle.id);
+    if (hotspot && (!meetsRequirements(state, hotspot.requires)
+      || (hotspot.requiredItemId && !state.unlockedHotspotIds.includes(hotspot.id))
+      || state.activeHotspotId !== hotspot.id)) {
+      return withFeedback(state, 'info', hotspot.lockedDescription ?? 'Open this lock before entering a code.', { puzzleId: puzzle.id });
     }
     if (state.solvedPuzzleIds.includes(puzzle.id)) {
       return withFeedback(state, 'info', `${puzzle.title} is already solved.`, { puzzleId: puzzle.id });
@@ -103,13 +149,20 @@ export function transition(room: RoomDefinition, state: GameState, event: GameEv
     if (!isCorrectAnswer(puzzle.answerKind, puzzle.acceptedAnswers, event.answer)) {
       return withFeedback(state, 'error', 'Not quite. Look at the clues and try again.', { puzzleId: puzzle.id });
     }
-    return {
+    const solved: GameState = {
       ...state,
       solvedPuzzleIds: addUnique(state.solvedPuzzleIds, [puzzle.id]),
       collectedClueIds: addUnique(state.collectedClueIds, puzzle.rewardClueIds),
       collectedItemIds: addUnique(state.collectedItemIds, puzzle.rewardItemIds),
       feedback: { kind: 'success', message: puzzle.successMessage, puzzleId: puzzle.id },
     };
+    if (hotspot?.kind === 'exit') return transition(room, solved, { type: 'ATTEMPT_ESCAPE' }, now);
+    return solved;
+  }
+  if (event.type === 'REQUEST_HOTSPOT_HINT') {
+    const hotspot = room.hotspots.find(h => h.id === event.hotspotId && h.id === state.activeHotspotId);
+    if (!hotspot?.hint || state.unlockedHotspotIds.includes(hotspot.id)) return state;
+    return revealHint(room, state, hotspot.hint, now, { hotspotId: hotspot.id });
   }
   if (event.type === 'REQUEST_HINT') {
     const puzzle = room.puzzles.find(p => p.id === event.puzzleId);
@@ -117,16 +170,23 @@ export function transition(room: RoomDefinition, state: GameState, event: GameEv
     if (!meetsRequirements(state, puzzle.requires)) {
       return withFeedback(state, 'info', `${puzzle.title} is locked. Solve the earlier puzzle first.`, { puzzleId: puzzle.id });
     }
-    return { ...state, revealedHintIds: addUnique(state.revealedHintIds, [puzzle.hint.id]),
-      feedback: { kind: 'info', message: puzzle.hint.text, puzzleId: puzzle.id } };
+    const hotspot = room.hotspots.find(h => h.puzzleId === puzzle.id);
+    if (state.solvedPuzzleIds.includes(puzzle.id)) return state;
+    if (hotspot && !meetsRequirements(state, hotspot.requires)) {
+      return withFeedback(state, 'info', hotspot.lockedDescription ?? 'This puzzle is locked for now.', { puzzleId: puzzle.id });
+    }
+    if (hotspot && state.activeHotspotId !== hotspot.id) return state;
+    return revealHint(room, state, puzzle.hint, now, { puzzleId: puzzle.id });
   }
   if (event.type === 'ATTEMPT_ESCAPE') {
-    const exitId = room.hotspots.find(h => h.kind === 'exit')?.id;
-    if (!meetsRequirements(state, room.exitRequirements)) {
-      return withFeedback(state, 'info', 'The door will not open yet. Solve every puzzle and find the key.', { hotspotId: exitId });
+    const exit = room.hotspots.find(h => h.kind === 'exit');
+    if (!meetsRequirements(state, room.exitRequirements)
+      || (exit?.requiredItemId && !state.unlockedHotspotIds.includes(exit.id))
+      || (exit?.puzzleId && !state.solvedPuzzleIds.includes(exit.puzzleId))) {
+      return withFeedback(state, 'info', 'The door will not open yet.', { hotspotId: exit?.id });
     }
     return { ...state, status: 'won', endedAt: now, activeHotspotId: null,
-      feedback: { kind: 'success', message: room.winMessage, hotspotId: exitId } };
+      feedback: { kind: 'success', message: room.winMessage, hotspotId: exit?.id } };
   }
   return state;
 }

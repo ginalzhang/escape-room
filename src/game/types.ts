@@ -4,6 +4,8 @@ export type AnswerKind = 'text' | 'code';
 
 export interface Requirement {
   solvedPuzzleIds?: string[];
+  clueIds?: string[];
+  unlockedHotspotIds?: string[];
   itemIds?: string[];
 }
 
@@ -19,16 +21,21 @@ export interface ItemDefinition {
   description: string;
 }
 
+export interface HintDefinition {
+  id: string;
+  text: string;
+}
+
 export interface PuzzleDefinition {
   id: string;
   title: string;
-  prompt: string;
+  prompt?: string;
   answerKind: AnswerKind;
   acceptedAnswers: string[];
   requires?: Requirement;
   rewardClueIds?: string[];
   rewardItemIds?: string[];
-  hint: { id: string; text: string };
+  hint: HintDefinition;
   successMessage: string;
 }
 
@@ -36,10 +43,15 @@ export interface HotspotDefinition {
   id: string;
   title: string;
   description: string;
-  kind: 'clue' | 'puzzle' | 'exit';
+  kind: 'clue' | 'object' | 'puzzle' | 'exit';
   clueId?: string;
   puzzleId?: string;
   requires?: Requirement;
+  requiredItemId?: string;
+  unlockedDescription?: string;
+  lockedDescription?: string;
+  hint?: HintDefinition;
+  hiddenItem?: { itemId: string; actionLabel: string; foundMessage: string };
 }
 
 export interface RoomDefinition {
@@ -47,6 +59,7 @@ export interface RoomDefinition {
   title: string;
   introduction: string;
   durationSeconds: number;
+  hintPenaltySeconds?: number;
   clues: ClueDefinition[];
   items: ItemDefinition[];
   puzzles: PuzzleDefinition[];
@@ -75,6 +88,8 @@ export interface GameState {
   solvedPuzzleIds: string[];
   revealedHintIds: string[];
   activeHotspotId: string | null;
+  selectedItemId: string | null;
+  unlockedHotspotIds: string[];
   feedback: GameFeedback | null;
 }
 
@@ -84,6 +99,10 @@ export type GameEvent =
   | { type: 'TICK' }
   | { type: 'INTERACT'; hotspotId: string }
   | { type: 'CLOSE_INSPECTION' }
+  | { type: 'INSPECT_CLOSER' }
+  | { type: 'SELECT_ITEM'; itemId: string }
+  | { type: 'USE_SELECTED_ITEM' }
+  | { type: 'REQUEST_HOTSPOT_HINT'; hotspotId: string }
   | { type: 'SUBMIT_ANSWER'; puzzleId: string; answer: string }
   | { type: 'REQUEST_HINT'; puzzleId: string }
   | { type: 'ATTEMPT_ESCAPE' };
@@ -93,6 +112,10 @@ export interface GameActions {
   restartGame(): void;
   interact(hotspotId: string): void;
   closeInspection(): void;
+  inspectCloser(): void;
+  selectItem(itemId: string): void;
+  useSelectedItem(): void;
+  requestHotspotHint(hotspotId: string): void;
   submitAnswer(puzzleId: string, answer: string): void;
   requestHint(puzzleId: string): void;
   attemptEscape(): void;
