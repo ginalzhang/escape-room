@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Canvas, useFrame, useLoader, useThree } from '@react-three/fiber';
-import { CanvasTexture, CatmullRomCurve3, DoubleSide, MeshBasicMaterial, SRGBColorSpace, TextureLoader, Vector3 } from 'three';
+import { Canvas, useFrame, useThree } from '@react-three/fiber';
+import { CanvasTexture, CatmullRomCurve3, DoubleSide, SRGBColorSpace, Vector3 } from 'three';
 
 type IntroPhase = 'arrival' | 'approaching' | 'at-base' | 'climbing' | 'dialogue' | 'dissolving';
 
@@ -101,20 +101,6 @@ function Roof({ position, radius, height }: { position: [number, number, number]
   </group>;
 }
 
-function Ghost({ phase }: { phase: IntroPhase }) {
-  const texture = useLoader(TextureLoader, '/ghost-rapunzel.svg');
-  const material = useRef<MeshBasicMaterial>(null);
-  useFrame((_, delta) => {
-    if (!material.current) return;
-    const target = phase === 'dialogue' ? 0.78 : 0;
-    material.current.opacity += (target - material.current.opacity) * Math.min(1, delta * (phase === 'dissolving' ? 1.3 : 3));
-  });
-  return <mesh position={[0.8, 18.42, 3.22]}>
-    <planeGeometry args={[1.75, 2.05]} />
-    <meshBasicMaterial ref={material} map={texture} transparent opacity={0} depthWrite={false} side={DoubleSide} toneMapped={false} />
-  </mesh>;
-}
-
 function TowerModel({ phase }: { phase: IntroPhase }) {
   const vineCurves = useMemo(() => Array.from({ length: 4 }, (_, vine) => new CatmullRomCurve3(
     Array.from({ length: 24 }, (_, step) => {
@@ -195,7 +181,6 @@ function TowerModel({ phase }: { phase: IntroPhase }) {
       <tubeGeometry args={[curve, 180, index === 0 ? 0.075 : 0.046, 6, false]} />
       <meshStandardMaterial color={index % 2 ? '#a9e2ff' : '#82c6f4'} emissive="#6ebeff" emissiveIntensity={phase === 'climbing' ? 0.9 : 0.55} transparent opacity={0.49} depthWrite={false} />
     </mesh>)}
-    <Ghost phase={phase} />
   </group>;
 }
 
@@ -276,7 +261,7 @@ export function TowerIntro({ onComplete }: { onComplete: () => void }) {
   return <div className={`tower-intro tower-intro--${phase}`}>
     <div className="intro-scene"><ExteriorScene phase={phase} onReached={onReached} /></div>
     <div className="intro-vignette" aria-hidden="true" />
-    {(phase === 'dialogue' || phase === 'dissolving') && <div className={`intro-window-ghost ${phase === 'dissolving' ? 'is-dissolving' : ''}`} aria-hidden="true"><img src="/ghost-rapunzel.svg" alt="" /></div>}
+    {(phase === 'dialogue' || phase === 'dissolving') && <div className={`intro-window-ghost ${phase === 'dissolving' ? 'is-dissolving' : ''}`} aria-hidden="true"><img src="/rapunzel-portrait.png" alt="" /></div>}
     <div className="intro-heading"><span>Rapunzel’s Clock Tower</span><small>{phase === 'arrival' || phase === 'approaching' ? 'The tower at dusk' : 'A voice in the window'}</small></div>
     <button className="intro-skip" onClick={onComplete}>Skip introduction</button>
     {phase === 'arrival' && <div className="intro-action"><p>A pale blue braid trails from the highest window.</p><button onClick={() => setPhase('approaching')}>Approach the tower <span aria-hidden="true">→</span></button></div>}
@@ -284,7 +269,7 @@ export function TowerIntro({ onComplete }: { onComplete: () => void }) {
     {(phase === 'approaching' || phase === 'climbing') && <p className="intro-motion-caption">{phase === 'approaching' ? 'Following the path to the tower…' : 'Climbing toward the window…'}</p>}
     {(phase === 'dialogue' || phase === 'dissolving') && <section className="ghost-dialogue" aria-label="Rapunzel speaks">
       <div className="ghost-dialogue__name">RAPUNZEL</div>
-      <div className={`ghost-dialogue__portrait ${phase === 'dissolving' ? 'is-dissolving' : ''}`}><img src="/ghost-rapunzel.svg" alt="Spectral Rapunzel, with translucent blue hair" /></div>
+      <div className={`ghost-dialogue__portrait ${phase === 'dissolving' ? 'is-dissolving' : ''}`}><img src="/rapunzel-portrait.png" alt="Spectral Rapunzel, with translucent blue hair" /></div>
       <p aria-live="polite">{phase === 'dissolving' ? '…' : dialogue[line]}</p>
       {phase === 'dialogue' && <button className="ghost-dialogue__next" onClick={nextLine} aria-label="Continue Rapunzel’s dialogue"><span aria-hidden="true">➜</span><small>{line + 1} / {dialogue.length}</small></button>}
     </section>}

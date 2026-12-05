@@ -1,0 +1,54 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-labelledby="title desc">
+  <title id="title">Rapunzel, a spectral portrait</title>
+  <desc id="desc">A gentle ink-drawn Rapunzel with green eyes, flowing gold and blue translucent hair, and a lilac dress.</desc>
+  <defs>
+    <radialGradient id="aura"><stop stop-color="#b7eaff" stop-opacity=".56"/><stop offset=".68" stop-color="#8bcbff" stop-opacity=".16"/><stop offset="1" stop-color="#8bcbff" stop-opacity="0"/></radialGradient>
+    <linearGradient id="hair" x1=".2" y1="0" x2=".8" y2="1"><stop stop-color="#fff4bc"/><stop offset=".4" stop-color="#f1c66f"/><stop offset=".72" stop-color="#c7c8d4" stop-opacity=".9"/><stop offset="1" stop-color="#75c9f2" stop-opacity=".42"/></linearGradient>
+    <linearGradient id="hairLight" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#fff9d4"/><stop offset=".53" stop-color="#f2d489"/><stop offset="1" stop-color="#9cdbf4" stop-opacity=".62"/></linearGradient>
+    <linearGradient id="skin" x1="0" y1="0" x2=".6" y2="1"><stop stop-color="#fff6e9" stop-opacity=".97"/><stop offset=".6" stop-color="#f7ddd0" stop-opacity=".94"/><stop offset="1" stop-color="#c9e7ee" stop-opacity=".8"/></linearGradient>
+    <linearGradient id="dress" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#ddb5df"/><stop offset=".55" stop-color="#a88abd"/><stop offset="1" stop-color="#83a4c7" stop-opacity=".6"/></linearGradient>
+    <linearGradient id="vanish" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="white"/><stop offset=".8" stop-color="white"/><stop offset="1" stop-color="black"/></linearGradient>
+    <mask id="fade"><rect width="512" height="512" fill="url(#vanish)"/></mask>
+    <filter id="glow" x="-60%" y="-60%" width="220%" height="220%"><feGaussianBlur stdDeviation="10"/></filter>
+    <pattern id="ink" width="16" height="16" patternUnits="userSpaceOnUse"><path d="M2 1l3 2M11 9l3 2" stroke="#27315e" stroke-opacity=".2" stroke-width="1.4"/></pattern>
+  </defs>
+  <ellipse cx="258" cy="262" rx="231" ry="235" fill="url(#aura)"/>
+  <g mask="url(#fade)" stroke="#2e315c" stroke-linecap="round" stroke-linejoin="round">
+    <!-- The wide, flowing hair keeps the recognizable silhouette, then turns spectral. -->
+    <path d="M132 168C113 93 163 44 250 39c99-8 150 46 139 137 19 83 11 162 44 298-45-8-76-24-110-54-51 43-119 56-218 58 38-89 35-189 27-310Z" fill="url(#hair)" stroke-width="7"/>
+    <path d="M141 188C119 286 132 390 101 470m283-283c20 95 16 191 48 283M176 102c52-58 159-67 197 10" fill="none" stroke="#fff4c8" stroke-opacity=".7" stroke-width="8"/>
+    <path d="M137 182c-6 126-1 200-30 271m273-264c14 103 15 174 44 258" fill="none" stroke="#77c9f6" stroke-opacity=".85" stroke-width="11"/>
+    <!-- Shoulders, lilac puff sleeves, and a lace-edged bodice. -->
+    <path d="M165 366c-43 6-73 42-76 111l342 1c-6-75-40-111-86-117l-34-10-54 22-58-21Z" fill="url(#dress)" stroke-width="6"/>
+    <path d="M166 367c-32 12-49 39-45 85 11-24 28-36 52-43m174-43c33 11 49 39 45 84-10-22-26-36-52-43" fill="#dcaed9" stroke-width="4"/>
+    <path d="M197 351c8 31 28 50 61 50 32 0 52-19 60-50l-22-26h-79Z" fill="url(#skin)" stroke-width="5"/>
+    <path d="M196 359c16 22 34 33 61 33 26 0 48-11 63-33" fill="none" stroke="#f5f5e8" stroke-width="15" stroke-dasharray="3 10"/>
+    <path d="M231 398l12 59 14-18 14 18 12-59" fill="#e6c0e6" stroke-width="4"/>
+    <path d="M165 367c-30 17-42 46-40 75m218-75c31 19 43 45 42 73" fill="none" stroke="#eed6ed" stroke-width="6"/>
+    <!-- Head and ears. -->
+    <path d="M147 208c-17-6-25 7-19 24 4 12 15 20 25 17m215-42c17-5 25 9 18 24-5 12-14 19-25 17" fill="url(#skin)" stroke-width="5"/>
+    <path d="M150 151c-7 68-4 119 16 150 23 35 54 56 92 57 38 0 71-22 93-58 22-35 19-91 13-151-32-50-77-66-117-64-49 2-78 21-97 66Z" fill="url(#skin)" stroke-width="6"/>
+    <path d="M170 268c7 15 20 22 30 20m114-1c10 1 23-5 30-20" fill="none" stroke="#e7aeb0" stroke-opacity=".65" stroke-width="8"/>
+    <!-- Gold fringe sweeps across her forehead, with blue edges at the ends. -->
+    <path d="M130 208C100 130 153 69 222 62c58-17 113 1 149 54 23 37 24 70 9 111-6-52-31-90-63-106-42 35-89 60-163 70l-24 17Z" fill="url(#hairLight)" stroke-width="7"/>
+    <path d="M136 181C184 73 306 54 354 114c-57-15-110 34-218 67Z" fill="#fff3c2" fill-opacity=".75" stroke-width="4"/>
+    <path d="M321 121c47 37 63 96 55 152 23-65 10-121-21-158" fill="url(#hair)" stroke-width="4"/>
+    <path d="M151 181c-9 56-10 139-18 222m225-223c25 65 20 143 39 223" fill="none" stroke="#fff0b8" stroke-opacity=".75" stroke-width="9"/>
+    <path d="M128 211c2 90 7 161-20 241m270-225c-7 102 6 163 37 224" fill="none" stroke="#6ec8f5" stroke-opacity=".67" stroke-width="8"/>
+    <!-- Large emerald eyes and deliberately imperfect ink lines. -->
+    <path d="M178 231c16-15 43-17 60-3m38 1c19-15 46-13 62 3" fill="none" stroke="#634b45" stroke-width="8"/>
+    <path d="M169 254c20-20 50-22 72-1-13 21-52 24-72 1Zm107-1c21-21 51-18 72 1-19 24-58 20-72-1Z" fill="#fffdf5" stroke-width="5"/>
+    <ellipse cx="207" cy="254" rx="17" ry="20" fill="#3b9d89" stroke-width="3"/><ellipse cx="310" cy="254" rx="17" ry="20" fill="#3b9d89" stroke-width="3"/>
+    <ellipse cx="207" cy="254" rx="9" ry="15" fill="#194a4d" stroke="none"/><ellipse cx="310" cy="254" rx="9" ry="15" fill="#194a4d" stroke="none"/>
+    <circle cx="213" cy="246" r="5" fill="white" stroke="none"/><circle cx="316" cy="246" r="5" fill="white" stroke="none"/>
+    <path d="M169 253l-8-5m13 1-7-9m173 14 9-5m-12 0 8-9" fill="none" stroke-width="4"/>
+    <path d="M257 261c-6 16-8 23-3 28l8 2" fill="none" stroke="#8a6669" stroke-width="4"/>
+    <path d="M223 311c22 14 49 14 71-1-17 25-53 28-71 1Z" fill="#c87c99" stroke="#77486a" stroke-width="4"/>
+    <path d="M233 315c17 6 36 5 52-1" fill="none" stroke="#ffe4e7" stroke-width="3"/>
+    <!-- Hair etched with stray ink marks, echoing the dialogue reference. -->
+    <path d="M167 124c35-46 95-61 136-47m-150 66c37-47 105-69 153-54m62 84c14 56 10 126 21 182M137 224c-3 76-4 132-21 200" fill="none" stroke="#765d79" stroke-opacity=".55" stroke-width="3" stroke-dasharray="28 9 5 12"/>
+    <path d="M107 394c25-28 47-48 70-63m204-6c22 27 31 56 43 81" fill="none" stroke="#7bd4f7" stroke-opacity=".5" stroke-width="5"/>
+  </g>
+  <path d="m53 143 5 15 15 5-15 5-5 15-5-15-15-5 15-5Zm402 128 3 10 10 3-10 3-3 10-3-10-10-3 10-3Z" fill="#d5f8ff" fill-opacity=".76"/>
+  <circle cx="91" cy="87" r="3" fill="#c8f2ff"/><circle cx="420" cy="115" r="4" fill="#c8f2ff" fill-opacity=".7"/>
+</svg>
