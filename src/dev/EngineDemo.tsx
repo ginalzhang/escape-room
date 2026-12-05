@@ -7,6 +7,12 @@ import { TowerIntro } from './TowerIntro';
 
 const formatTime = (seconds: number) => `${String(Math.floor(seconds / 60)).padStart(2, '0')}:${String(seconds % 60).padStart(2, '0')}`;
 
+function KeyIcon() {
+  return <svg viewBox="0 0 32 32" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    <circle cx="10" cy="11" r="6" /><path d="m14.5 15.5 12 12m-6-6 3-3m-6 0 3-3" />
+  </svg>;
+}
+
 const INACTIVITY_MS = 3 * 60 * 1000;
 const activityEvents = ['keydown', 'pointerdown', 'pointermove', 'mousemove', 'wheel'] as const;
 
@@ -21,6 +27,9 @@ export function EngineDemo() {
   const [preferDrag, setPreferDrag] = useState(false);
   const lockPending = useRef(false);
   const [lookedAtId, setLookedAtId] = useState<string | null>(null);
+  const [menuPanel, setMenuPanel] = useState<'hints' | 'settings' | 'leave' | null>(null);
+  const [showControls, setShowControls] = useState(true);
+  const [hintText, setHintText] = useState<string | null>(null);
   const canvasHost = useRef<HTMLDivElement>(null);
   const answerInput = useRef<HTMLInputElement>(null);
   const active = room.hotspots.find(h => h.id === state.activeHotspotId);
@@ -49,6 +58,8 @@ export function EngineDemo() {
   });
   const playing = state.status === 'playing';
   const debugShortcuts = import.meta.env.DEV && new URLSearchParams(window.location.search).has('debug');
+  const candlePercent = Math.max(0, Math.min(100, remainingSeconds / room.durationSeconds * 100));
+  const showHint = (text: string) => setHintText(text);
 
   const startDragLook = useCallback(() => {
     lockPending.current = false;
@@ -161,6 +172,11 @@ export function EngineDemo() {
     if (acceptsAnswer && !inactive) answerInput.current?.focus();
   }, [state.sessionId, active?.id, acceptsAnswer, inactive]);
 
+  useEffect(() => {
+    setHintText(null);
+    setMenuPanel(null);
+  }, [state.sessionId]);
+
   const finishIntro = useCallback(() => setIntroComplete(true), []);
   const showDoor = useCallback(() => {
     setRoomTurn('waiting');
@@ -192,13 +208,33 @@ export function EngineDemo() {
   }
 
   return <div className="game-app">
-    <div className="scene-host" ref={canvasHost} aria-label="First-person tower room"><TowerScene dragLook={dragLook} roomTurn={roomTurn} onRoomRevealed={finishTurn} onLookAt={setLookedAtId} onInspect={inspect} /></div>
-    <header className="game-hud">
-      <div><span className="eyebrow">A fairy-tale escape room</span><h1>{room.title}</h1></div>
-      {(roomTurn === undefined || state.status !== 'idle') && <div className="hud-status"><span>{state.solvedPuzzleIds.length} / {room.puzzles.length} puzzles</span>
-        <div className="timer" role="timer" aria-label={`Time remaining: ${formatTime(remainingSeconds)}`}><small>Time remaining</small><strong>{formatTime(remainingSeconds)}</strong></div>
-      </div>}
-    </header>
+    <div className="scene-host" ref={canvasHost} aria-label="First-person tower room">
+      <TowerScene dragLook={dragLook} roomTurn={roomTurn} onRoomRevealed={finishTurn} onLookAt={setLookedAtId} onInspect={inspect} />
+    </div>
+    <header className="storybook-title"><span>A fairy-tale escape room</span><h1>{room.title}</h1></header>
+    {playing && <div className="hud-right">
+      <div className="timer-plank" role="timer" aria-label={`Time remaining: ${formatTime(remainingSeconds)}`}>
+        <small>Time left</small><strong>{formatTime(remainingSeconds)}</strong>
+      </div>
+      <aside className="clues-widget" aria-label="Clues" inert={inactive}>
+        <div className="clues-ribbon"><h2>Clues</h2><span>{collectedClues.length} / {room.clues.length}</span></div>
+        <div className="clues-paper" tabIndex={0} aria-label="Collected clues and next object">
+          {pinnedClues.length > 0 && <section className="journal-pinned" aria-labelledby="pinned-clues">
+            <h3 id="pinned-clues">Pinned clues</h3>
+            {pinnedClues.map(clue => <div className="clue-reference" key={clue.id}>
+              <strong>{clue.title}</strong><p>{clue.text}</p>
+            </div>)}
+          </section>}
+          {nextObject && <p className="next-clue"><strong>Next to inspect</strong><br />{nextObject.title}</p>}
+          {otherClues.length > 0 && <ul className="collected-clues">
+            {otherClues.map(clue => <li className="is-done" key={clue.id}>
+              <span className="clue-box" aria-hidden="true">✓</span>
+              <div><strong>{clue.title}</strong><p className="clue-reveal">{clue.text}</p></div>
+            </li>)}
+          </ul>}
+        </div>
+      </aside>
+    </div>}
 
     {playing && locked && !active && !inactive && <div className="reticle-layer" aria-hidden="true">
       <span className={`reticle ${lookedAt ? 'aimed' : ''}`}>+</span>
@@ -207,8 +243,21 @@ export function EngineDemo() {
 
     {playing && dragLook && !active && !inactive && <p className="drag-help">WASD or arrows to walk · drag to look · click objects to inspect · Esc releases controls</p>}
 
-    {playing && !active && !inactive && !locked && !dragLook &&
-      <button className="primary resume-control" onClick={requestLook}>Resume exploring</button>}
+    {playing && !active && !inactive && !locked && !dragLook && <div className="pause-area">
+      <nav className="signpost" aria-label="Pause menu"><span className="signpost-nail" aria-hidden="true" />
+        <button className="sign-plank sign-plank--main" aria-label="Resume exploring" onClick={() => { setMenuPanel(null); requestLook(); }}><KeyIcon /> Resume</button>
+        <button className="sign-plank" onClick={() => setMenuPanel(menuPanel === 'hints' ? null : 'hints')}>Hints</button>
+        <button className="sign-plank" onClick={() => setMenuPanel(menuPanel === 'settings' ? null : 'settings')}>Settings</button>
+        <button className="sign-plank" onClick={() => setMenuPanel(menuPanel === 'leave' ? null : 'leave')}>Leave tower</button>
+      </nav>
+      {showControls && <aside className="controls-note"><strong>How to explore</strong><span>WASD or arrows to walk</span><span>Mouse to look</span><span>Click to inspect</span><span>Esc to pause</span></aside>}
+      {menuPanel && <aside className="menu-note" aria-live="polite">
+        <button className="note-close" onClick={() => setMenuPanel(null)} aria-label="Close menu">×</button>
+        {menuPanel === 'hints' && <><h2>Need a nudge?</h2><p>{nextObject ? `Inspect ${nextObject.title} to find your next clue.` : 'You have explored every object. Try the tower door!'}</p><p>Open a puzzle to use its hint. Each new hint costs {hintCost} seconds.</p>{state.revealedHintIds.map(id => { const revealed = [...room.puzzles.map(puzzle => puzzle.hint), ...room.hotspots.flatMap(hotspot => hotspot.hint ? [hotspot.hint] : [])].find(entry => entry.id === id); return revealed && <p className="menu-revealed-hint" key={id}>{revealed.text}</p>; })}</>}
+        {menuPanel === 'settings' && <><h2>Settings</h2><label className="setting-row"><input type="checkbox" checked={showControls} onChange={event => setShowControls(event.target.checked)} /> Show controls note</label></>}
+        {menuPanel === 'leave' && <><h2>Leave tower?</h2><p>Your current adventure will end.</p><button className="paper-action" onClick={() => window.location.reload()}>Leave tower</button></>}
+      </aside>}
+    </div>}
 
     {playing && inactive && <div className="welcome-overlay inactivity-overlay">
       <section className="resume-panel" role="dialog" aria-modal="true" aria-labelledby="inactivity-title">
@@ -266,7 +315,7 @@ export function EngineDemo() {
         {room.clues.filter(clue => activePuzzle.rewardClueIds?.includes(clue.id)).map(clue => <blockquote key={clue.id}>{clue.text}</blockquote>)}
       </>}
       {hint && (hintUsed ? <p className="hint">Hint: {hint.text}</p>
-        : <button className="text-button" onClick={() => activePuzzle ? actions.requestHint(activePuzzle.id) : actions.requestHotspotHint(active.id)}>
+        : <button className="text-button" onClick={() => { if (activePuzzle) actions.requestHint(activePuzzle.id); else actions.requestHotspotHint(active.id); showHint(hint.text); }}>
           {hintCost ? `Use Hint (-${hintCost}s)` : 'Show hint'}
         </button>)}
       {active.kind === 'exit' && !activePuzzle && !needsKey && <button className="primary" onClick={actions.attemptEscape}>Try the door</button>}
@@ -276,32 +325,11 @@ export function EngineDemo() {
       </p>
     </section>}
 
-    {playing && <aside className="game-journal" inert={inactive}>
-      {pinnedClues.length > 0 && <section className="journal-pinned" aria-labelledby="pinned-clues">
-        <h2 id="pinned-clues">Pinned clues</h2>
-        {pinnedClues.map(clue => <div className="clue-reference" key={clue.id}>
-          <strong>{clue.title}</strong>
-          <p>{clue.text}</p>
-        </div>)}
-      </section>}
-      <section><span className="eyebrow">Collected</span><h2>Inventory</h2>
-        {state.collectedItemIds.length ? <ul>{room.items.filter(item => state.collectedItemIds.includes(item.id)).map(item =>
-          <li key={item.id}><button className="inventory-item" type="button" aria-pressed={state.selectedItemId === item.id}
-            onClick={() => actions.selectItem(item.id)}><strong>{item.title}</strong><span>{item.description}</span></button></li>
-        )}</ul> : <p className="empty">Your pockets are empty.</p>}
-      </section>
-      <section><span className="eyebrow">Remember</span><h2>Clues</h2>
-        {otherClues.length ? <ul>{otherClues.map(clue => <li key={clue.id}><strong>{clue.title}</strong><span>{clue.text}</span></li>)}</ul>
-          : <p className="empty">No other clues collected yet.</p>}
-      </section>
-      {nextObject && <section className="next-object"><h2>Next to inspect</h2>
-        <p>{nextObject.title}</p>
-      </section>}
-      {debugShortcuts && <section><span className="eyebrow">Development only</span><h2>Object shortcuts</h2>
-        {availableHotspots.map(h => <button className="debug-hotspot" key={h.id} onClick={() => inspect(h.id)}>{h.title}</button>)}
-      </section>}
-    </aside>}
-    {playing && state.feedback && <p className={`game-feedback ${state.feedback.kind}`} role="status" aria-live="polite">{state.feedback.message}</p>}
+    {playing && <div className="candle-meter" aria-label={`Candle burning: ${Math.round(candlePercent)}% remaining`}><div className="candle-label"><span aria-hidden="true">⌛</span> Candle burning</div><div className="candle-track"><span style={{ width: `${candlePercent}%` }} /></div></div>}
+    {playing && <aside className="inventory-dock" aria-label="Inventory" inert={inactive}><h2>Inventory</h2><div className="inventory-slots">{Array.from({ length: 4 }, (_, index) => { const item = room.items.find(entry => entry.id === state.collectedItemIds[index]); return <div className="inventory-slot-wrap" key={index}><button className="inventory-slot" type="button" disabled={!item} aria-label={item ? item.title : `Empty slot ${index + 1}`} aria-pressed={item ? state.selectedItemId === item.id : undefined} title={item?.description} onClick={() => item && actions.selectItem(item.id)}>{item?.id.includes('key') ? <KeyIcon /> : item ? <span aria-hidden="true">⚙</span> : null}</button><small>{index + 1}</small></div>; })}</div></aside>}
+    {playing && hintText && <aside className="hint-bubble" role="status"><button onClick={() => setHintText(null)} aria-label="Dismiss hint">×</button><strong>Little hint</strong><p>{hintText}</p></aside>}
+    {playing && debugShortcuts && <aside className="debug-shortcuts" inert={inactive}><span>Development only</span>{availableHotspots.map(hotspot => <button className="debug-hotspot" key={hotspot.id} onClick={() => inspect(hotspot.id)}>{hotspot.title}</button>)}</aside>}
+    {playing && state.feedback && state.feedback.message !== hintText && <p className={`game-feedback ${state.feedback.kind}`} role="status" aria-live="polite">{state.feedback.message}</p>}
     <GameOutcome onPlayAgain={restart} />
   </div>;
 }
