@@ -4,7 +4,7 @@
 
 /* The timer ending is its own full-screen story page. */
 .loss-screen{position:fixed;inset:0;z-index:10;display:grid;place-items:center;overflow:auto;padding:32px 20px;background:radial-gradient(circle at 50% 35%,#35324f 0%,#1d1a2b 48%,#100f19 100%);color:#f7f1e7}
-.loss-screen::before{content:"";position:absolute;right:-3vw;bottom:-14vh;width:min(44vw,540px);height:min(75vh,680px);background:url('/rapunzel-portrait.png') center/contain no-repeat;opacity:.09;filter:grayscale(1) blur(4px);pointer-events:none}
+.loss-screen::before{content:"";position:absolute;right:-3vw;bottom:-14vh;width:min(44vw,540px);height:min(75vh,680px);background:url('/rapunzel-pfp.png') center/contain no-repeat;opacity:.09;filter:grayscale(1) blur(4px);pointer-events:none}
 .loss-screen__content{position:relative;width:min(100%,600px);text-align:center}
 .loss-screen__clock{display:block;width:132px;height:132px;margin:0 auto 16px;color:#b8a6bd;filter:drop-shadow(0 0 22px #a7bde544)}
 .loss-screen__time{display:block;font:700 .82rem 'DM Sans',sans-serif;letter-spacing:.3em;color:#e0bebe}
@@ -37,14 +37,15 @@
 .ghost-dialogue{position:absolute;bottom:clamp(20px,5vh,54px);left:50%;transform:translateX(-50%);width:min(900px,calc(100vw - 42px));min-height:168px;padding:24px 104px 28px 27px;border:3px solid #fff;background:#07060beF;box-shadow:0 8px 0 #090711,0 16px 35px #080712bd;color:#fff}
 .ghost-dialogue__name{position:absolute;left:-3px;top:-45px;min-width:168px;padding:7px 17px;border:3px solid #fff;background:#07060b;font-family:'Courier New',monospace;font-size:1.1rem;font-weight:700;letter-spacing:.08em;text-align:center}
 .ghost-dialogue__portrait{position:absolute;right:-3px;top:-149px;width:150px;height:146px;border:3px solid #fff;background:#080710d9;overflow:hidden}
-.ghost-dialogue__portrait img{display:block;width:100%;height:100%;object-fit:contain;object-position:center bottom;filter:drop-shadow(0 0 12px #81c8ff9a)}
+.ghost-dialogue__portrait img{display:block;width:100%;height:100%;object-fit:cover;object-position:center;transform:scale(1.65);transform-origin:50% 36%}
 .ghost-dialogue p{margin:0;max-width:680px;font-family:'Patrick Hand','Comic Sans MS','Trebuchet MS',cursive;font-size:clamp(1.25rem,2.3vw,1.7rem);line-height:1.4;letter-spacing:.015em}
 .ghost-dialogue__next{position:absolute;right:19px;bottom:12px;display:grid;justify-items:center;gap:0;min-width:56px;border:0;background:transparent;color:#fff}
 .ghost-dialogue__next span{font-size:2rem;line-height:1}.ghost-dialogue__next small{font:700 .64rem 'DM Sans',sans-serif;letter-spacing:.08em}
 .ghost-dialogue__next:hover span{transform:translateX(3px)}
-.tower-intro--dissolving .ghost-dialogue__portrait img{animation:ghost-fade 1.8s ease-out forwards}
+.tower-intro--dissolving .ghost-dialogue__portrait img{animation:portrait-fade 1.8s ease-out forwards}
 .tower-intro--dissolving .ghost-dialogue{animation:dialogue-fade 1.8s ease-in forwards}
 @keyframes ghost-fade{to{opacity:0;filter:blur(12px) drop-shadow(0 0 30px #b9e5ff);transform:translateY(-18px) scale(1.07)}}
+@keyframes portrait-fade{to{opacity:0;filter:blur(12px);transform:translateY(-18px) scale(1.75)}}
 @keyframes dialogue-fade{70%{opacity:1}to{opacity:0}}
 @media(max-width:600px){.intro-heading{left:18px;top:20px}.intro-heading span{font-size:1.18rem}.intro-heading small{font-size:.57rem}.intro-skip{right:12px;top:69px;font-size:.7rem}.intro-window-ghost{top:24%;width:120px;height:170px}.ghost-dialogue{bottom:18px;width:calc(100vw - 24px);min-height:170px;padding:22px 52px 24px 17px}.ghost-dialogue__name{top:-36px;min-width:128px;padding:5px 10px;font-size:.9rem}.ghost-dialogue__portrait{top:-116px;width:113px;height:113px}.ghost-dialogue p{font-size:1.16rem;line-height:1.35}.ghost-dialogue__next{right:5px;bottom:8px;min-width:44px}.intro-action{bottom:30px}}
 @media(prefers-reduced-motion:reduce){.tower-intro--dissolving .ghost-dialogue__portrait img,.tower-intro--dissolving .ghost-dialogue{animation-duration:.15s}}
