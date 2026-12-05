@@ -6,65 +6,159 @@ import { TowerIntro } from './TowerIntro';
 
 const formatTime = (seconds: number) => `${String(Math.floor(seconds / 60)).padStart(2, '0')}:${String(seconds % 60).padStart(2, '0')}`;
 
+const INACTIVITY_MS = 3 * 60 * 1000;
+const activityEvents = ['keydown', 'pointerdown', 'pointermove', 'mousemove', 'wheel'] as const;
+
 export function EngineDemo() {
   const { room, state, remainingSeconds, availableHotspotIds, actions } = useGame();
+  const [introComplete, setIntroComplete] = useState(false);
   const [answer, setAnswer] = useState('');
   const [locked, setLocked] = useState(false);
+  const [dragLook, setDragLook] = useState(false);
+  const [inactive, setInactive] = useState(false);
+  const [preferDrag, setPreferDrag] = useState(false);
+  const lockPending = useRef(false);
   const [lookedAtId, setLookedAtId] = useState<string | null>(null);
   const canvasHost = useRef<HTMLDivElement>(null);
   const answerInput = useRef<HTMLInputElement>(null);
   const active = room.hotspots.find(h => h.id === state.activeHotspotId);
   const activePuzzle = room.puzzles.find(p => p.id === active?.puzzleId);
   const activeClue = room.clues.find(c => c.id === active?.clueId);
-  const lookedAt = room.hotspots.find(h => h.id === lookedAtId);
+  const selectedItem = room.items.find(item => item.id === state.selectedItemId);
+  const needsKey = Boolean(active?.requiredItemId && !state.unlockedHotspotIds.includes(active.id));
+  const puzzleSolved = Boolean(activePuzzle && state.solvedPuzzleIds.includes(activePuzzle.id));
+  const acceptsAnswer = Boolean(activePuzzle && !needsKey && !puzzleSolved);
+  const hiddenItem = active?.hiddenItem;
+  const hint = puzzleSolved ? undefined : activePuzzle?.hint ?? (needsKey ? active?.hint : undefined);
+  const hintUsed = Boolean(hint && state.revealedHintIds.includes(hint.id));
+  const hintCost = room.hintPenaltySeconds ?? 0;
+  const availableHotspots = room.hotspots.filter(hotspot => availableHotspotIds.includes(hotspot.id));
+  const lookedAt = availableHotspots.find(hotspot => hotspot.id === lookedAtId);
+  const nextObject = availableHotspots.find(hotspot => {
+    if (hotspot.hiddenItem) return !state.collectedItemIds.includes(hotspot.hiddenItem.itemId);
+    if (hotspot.puzzleId) return !state.solvedPuzzleIds.includes(hotspot.puzzleId);
+    if (hotspot.requiredItemId) return !state.unlockedHotspotIds.includes(hotspot.id);
+    return hotspot.clueId && !state.collectedClueIds.includes(hotspot.clueId);
+  });
   const playing = state.status === 'playing';
   const debugShortcuts = import.meta.env.DEV && new URLSearchParams(window.location.search).has('debug');
 
-  const requestLook = useCallback(() => {
-    const canvas = canvasHost.current?.querySelector('canvas');
-    if (!canvas) return;
-    const request = canvas.requestPointerLock();
-    if (request && typeof request.catch === 'function') void request.catch(() => setLocked(false));
+  const startDragLook = useCallback(() => {
+    lockPending.current = false;
+    setPreferDrag(true);
+    setDragLook(true);
   }, []);
 
-  const inspect = useCallback((id: string) => {
-    actions.interact(id);
+  const requestLook = useCallback(() => {
+    const canvas = canvasHost.current?.querySelector('canvas');
+    if (preferDrag || !canvas?.requestPointerLock) {
+      startDragLook();
+      return;
+    }
+
+    lockPending.current = true;
+    const handleFailure = () => { if (lockPending.current) startDragLook(); };
+    try {
+      const request = canvas.requestPointerLock();
+      if (request) void request.catch(handleFailure);
+    } catch {
+      handleFailure();
+    }
+  }, [preferDrag, startDragLook]);
+
+  const stopLook = useCallback(() => {
+    lockPending.current = false;
+    setDragLook(false);
     if (document.pointerLockElement) document.exitPointerLock();
-  }, [actions]);
+  }, []);
+
+  const inspect = useCallback((id: string) => actions.interact(id), [actions]);
+
+  const resume = () => {
+    setInactive(false);
+    if (!active) requestLook();
+  };
+
+  const closeInspection = () => {
+    actions.closeInspection();
+    requestLook();
+  };
+
+  const restart = () => {
+    setInactive(false);
+    actions.restartGame();
+    requestLook();
+  };
+
+  useEffect(() => {
+    if (!playing || inactive) return;
+    let lastActivity = Date.now();
+    const recordActivity = () => { lastActivity = Date.now(); };
+    let check = window.setTimeout(checkInactivity, INACTIVITY_MS);
+
+    function checkInactivity() {
+      const remaining = INACTIVITY_MS - (Date.now() - lastActivity);
+      if (remaining > 0) {
+        check = window.setTimeout(checkInactivity, remaining);
+        return;
+      }
+      stopLook();
+      setInactive(true);
+    }
+
+    for (const event of activityEvents) window.addEventListener(event, recordActivity, { passive: true });
+    return () => {
+      window.clearTimeout(check);
+      for (const event of activityEvents) window.removeEventListener(event, recordActivity);
+    };
+  }, [playing, inactive, state.sessionId, stopLook]);
 
   useEffect(() => {
     const updateLock = () => {
       const canvas = canvasHost.current?.querySelector('canvas');
-      setLocked(Boolean(canvas && document.pointerLockElement === canvas));
-      if (!document.pointerLockElement) setLookedAtId(null);
+      const captured = Boolean(canvas && document.pointerLockElement === canvas);
+      setLocked(captured);
+      if (captured) {
+        lockPending.current = false;
+        setDragLook(false);
+      } else {
+        setLookedAtId(null);
+      }
     };
-    const stopOnBlur = () => { if (document.pointerLockElement) document.exitPointerLock(); };
-    const stopWhenHidden = () => { if (document.hidden) stopOnBlur(); };
+    const onLockError = () => { if (lockPending.current) startDragLook(); };
+    const stopWhenHidden = () => { if (document.hidden) stopLook(); };
+    const onKey = (event: KeyboardEvent) => { if (event.key === 'Escape' && dragLook) stopLook(); };
     document.addEventListener('pointerlockchange', updateLock);
-    window.addEventListener('blur', stopOnBlur);
+    document.addEventListener('pointerlockerror', onLockError);
+    window.addEventListener('keydown', onKey);
+    window.addEventListener('blur', stopLook);
     document.addEventListener('visibilitychange', stopWhenHidden);
     return () => {
       document.removeEventListener('pointerlockchange', updateLock);
-      window.removeEventListener('blur', stopOnBlur);
+      document.removeEventListener('pointerlockerror', onLockError);
+      window.removeEventListener('keydown', onKey);
+      window.removeEventListener('blur', stopLook);
       document.removeEventListener('visibilitychange', stopWhenHidden);
-      const canvas = canvasHost.current?.querySelector('canvas');
-      if (canvas && document.pointerLockElement === canvas) document.exitPointerLock();
     };
-  }, []);
+  }, [dragLook, startDragLook, stopLook]);
 
   useEffect(() => {
-    if ((!playing || active) && document.pointerLockElement) document.exitPointerLock();
-  }, [playing, active]);
+    if (!playing || active) stopLook();
+  }, [playing, active, stopLook]);
 
   useEffect(() => {
     setAnswer('');
-    if (activePuzzle) answerInput.current?.focus();
-  }, [state.sessionId, active?.id, activePuzzle]);
+  }, [state.sessionId, active?.id, acceptsAnswer]);
 
-  if (state.status === 'idle') return <TowerIntro onComplete={actions.startGame} />;
+  useEffect(() => {
+    if (acceptsAnswer && !inactive) answerInput.current?.focus();
+  }, [state.sessionId, active?.id, acceptsAnswer, inactive]);
+
+  const finishIntro = useCallback(() => setIntroComplete(true), []);
+  if (state.status === 'idle' && !introComplete) return <TowerIntro onComplete={finishIntro} />;
 
   return <div className="game-app">
-    <div className="scene-host" ref={canvasHost} aria-label="First-person tower room"><TowerScene onLookAt={setLookedAtId} onInspect={inspect} /></div>
+    <div className="scene-host" ref={canvasHost} aria-label="First-person tower room"><TowerScene dragLook={dragLook} onLookAt={setLookedAtId} onInspect={inspect} /></div>
     <header className="game-hud">
       <div><span className="eyebrow">A fairy-tale escape room</span><h1>{room.title}</h1></div>
       <div className="hud-status"><span>{state.solvedPuzzleIds.length} / {room.puzzles.length} puzzles</span>
@@ -72,51 +166,86 @@ export function EngineDemo() {
       </div>
     </header>
 
-    {playing && locked && !active && <div className="reticle-layer" aria-hidden="true">
+    {playing && locked && !active && !inactive && <div className="reticle-layer" aria-hidden="true">
       <span className={`reticle ${lookedAt ? 'aimed' : ''}`}>+</span>
       <span className="target-label">{lookedAt ? `${lookedAt.title} · click to inspect` : 'Look at an object to inspect it'}</span>
     </div>}
 
-    {!locked && playing && !active && <div className="resume-panel">
-      <h2>Explore the tower</h2><p>WASD or arrow keys to walk · move the mouse to look · aim the center reticle and click to inspect · Esc to pause.</p>
-      <button className="primary" onClick={requestLook}>Resume exploring</button>
-      <p className="resume-note">The curved stairs lead to the loft. The clues and exit are on the main floor.</p>
+    {playing && dragLook && !active && !inactive && <p className="drag-help">WASD or arrows to walk · drag to look · click objects to inspect · Esc releases controls</p>}
+
+    {playing && !active && !inactive && !locked && !dragLook &&
+      <button className="primary resume-control" onClick={requestLook}>Resume exploring</button>}
+
+    {playing && inactive && <div className="welcome-overlay inactivity-overlay">
+      <section className="resume-panel" role="dialog" aria-modal="true" aria-labelledby="inactivity-title">
+        <h2 id="inactivity-title">Explore the tower</h2>
+        <p>You’ve been inactive for three minutes. The timer is still running.</p>
+        <button autoFocus className="primary" onClick={resume}>{active ? 'Return to clue' : 'Resume exploring'}</button>
+      </section>
     </div>}
 
-    {active && playing && <section className="inspection-panel" aria-labelledby="inspection-title">
+    {state.status === 'idle' && <div className="welcome-overlay"><div className="welcome-card">
+      <span className="tower-mark" aria-hidden="true">♜</span><h2>Explore the tower</h2><p>{room.introduction}</p>
+      <p className="control-help">WASD or arrow keys to walk. Mouse to look. Aim and click to inspect. Esc releases the mouse.</p>
+      <button className="primary" onClick={() => { actions.startGame(); requestLook(); }}>Start the adventure</button>
+    </div></div>}
+
+    {active && playing && <section className="inspection-panel" inert={inactive} aria-labelledby="inspection-title">
       <div className="inspection-head"><div><span className="eyebrow">Inspection</span><h2 id="inspection-title">{active.title}</h2></div>
-        <button className="quiet" onClick={actions.closeInspection}>Close</button></div>
-      <p>{active.description}</p>
+        <button className="quiet" onClick={closeInspection}>Close</button></div>
+      <p>{(!needsKey && active.unlockedDescription) || active.description}</p>
       {activeClue && <blockquote>{activeClue.text}</blockquote>}
-      {activePuzzle && <>
-        <p className="puzzle-prompt">{activePuzzle.prompt}</p>
-        {!state.solvedPuzzleIds.includes(activePuzzle.id) && <form onSubmit={event => { event.preventDefault(); actions.submitAnswer(activePuzzle.id, answer); }}>
-          <label htmlFor="puzzle-answer">Your answer</label>
+      {hiddenItem && (state.collectedItemIds.includes(hiddenItem.itemId)
+        ? <p>{hiddenItem.foundMessage}</p>
+        : <button className="primary" onClick={actions.inspectCloser}>{hiddenItem.actionLabel}</button>)}
+      {needsKey && (selectedItem
+        ? <button className="primary" onClick={actions.useSelectedItem}>Use {selectedItem.title}</button>
+        : <p>Select a key from your inventory to use it here.</p>)}
+      {activePuzzle && acceptsAnswer && <>
+        {activePuzzle.prompt && <p className="puzzle-prompt">{activePuzzle.prompt}</p>}
+        <form onSubmit={event => { event.preventDefault(); actions.submitAnswer(activePuzzle.id, answer); }}>
+          <label htmlFor="puzzle-answer">{activePuzzle.answerKind === 'code' ? 'Code' : 'Your answer'}</label>
           <div className="answer-row"><input ref={answerInput} id="puzzle-answer" value={answer} onChange={event => setAnswer(event.target.value)} autoComplete="off" />
             <button className="primary" type="submit">Submit</button></div>
-        </form>}
-        <button className="text-button" onClick={() => actions.requestHint(activePuzzle.id)}>Show hint</button>
-        {state.revealedHintIds.includes(activePuzzle.hint.id) && <p className="hint">Hint: {activePuzzle.hint.text}</p>}
+          {activePuzzle.answerKind === 'code' && <div className="keypad" role="group" aria-label="Code keypad">
+            {'1234567890'.split('').map(digit => <button key={digit} type="button" onClick={() => setAnswer(value => value + digit)}>{digit}</button>)}
+            <button type="button" onClick={() => setAnswer(value => value.slice(0, -1))}>Delete digit</button>
+          </div>}
+        </form>
       </>}
-      {active.kind === 'exit' && <button className="primary" onClick={actions.attemptEscape}>Try the door</button>}
-      <p className="inspection-help">Close this card, then click Resume exploring to return to mouse-look.</p>
+      {activePuzzle && puzzleSolved && <>
+        <p>{activePuzzle.successMessage}</p>
+        {room.clues.filter(clue => activePuzzle.rewardClueIds?.includes(clue.id)).map(clue => <blockquote key={clue.id}>{clue.text}</blockquote>)}
+      </>}
+      {hint && (hintUsed ? <p className="hint">Hint: {hint.text}</p>
+        : <button className="text-button" onClick={() => activePuzzle ? actions.requestHint(activePuzzle.id) : actions.requestHotspotHint(active.id)}>
+          {hintCost ? `Use Hint (-${hintCost}s)` : 'Show hint'}
+        </button>)}
+      {active.kind === 'exit' && !activePuzzle && !needsKey && <button className="primary" onClick={actions.attemptEscape}>Try the door</button>}
+      <p className="inspection-help">
+        {hint && !hintUsed && hintCost > 0 && <>Hints cost {hintCost} seconds and your answer is still required. </>}
+        Close to return to the room.
+      </p>
     </section>}
 
-    {playing && <aside className="game-journal">
+    {playing && <aside className="game-journal" inert={inactive}>
       <section><span className="eyebrow">Collected</span><h2>Inventory</h2>
-        {state.collectedItemIds.length ? <ul>{state.collectedItemIds.map(id => { const item = room.items.find(i => i.id === id); return item && <li key={id}><strong>{item.title}</strong><span>{item.description}</span></li>; })}</ul> : <p className="empty">Your pockets are empty.</p>}
+        {state.collectedItemIds.length ? <ul>{room.items.filter(item => state.collectedItemIds.includes(item.id)).map(item =>
+          <li key={item.id}><button className="inventory-item" type="button" aria-pressed={state.selectedItemId === item.id}
+            onClick={() => actions.selectItem(item.id)}><strong>{item.title}</strong><span>{item.description}</span></button></li>
+        )}</ul> : <p className="empty">Your pockets are empty.</p>}
       </section>
       <section><span className="eyebrow">Remember</span><h2>Clues</h2>
         {state.collectedClueIds.length ? <ul>{state.collectedClueIds.map(id => { const clue = room.clues.find(c => c.id === id); return clue && <li key={id}><strong>{clue.title}</strong><span>{clue.text}</span></li>; })}</ul> : <p className="empty">The room has secrets to share.</p>}
       </section>
-      <section><span className="eyebrow">Room objects</span><h2>To discover</h2>
-        <ul>{room.hotspots.map(h => <li key={h.id}><strong>{h.title}</strong><span>{availableHotspotIds.includes(h.id) ? 'Accessible' : 'Locked for now'}</span></li>)}</ul>
-      </section>
+      {nextObject && <section className="next-object"><h2>Next to inspect</h2>
+        <p>{nextObject.title}</p>
+      </section>}
       {debugShortcuts && <section><span className="eyebrow">Development only</span><h2>Object shortcuts</h2>
-        {room.hotspots.map(h => <button className="debug-hotspot" key={h.id} onClick={() => inspect(h.id)}>{h.title}</button>)}
+        {availableHotspots.map(h => <button className="debug-hotspot" key={h.id} onClick={() => inspect(h.id)}>{h.title}</button>)}
       </section>}
     </aside>}
     {playing && state.feedback && <p className={`game-feedback ${state.feedback.kind}`} role="status" aria-live="polite">{state.feedback.message}</p>}
-    <GameOutcome />
+    <GameOutcome onPlayAgain={restart} />
   </div>;
 }

@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef } from 'react';
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import { PointerLockControls } from 'three/addons/controls/PointerLockControls.js';
-import { BackSide, CanvasTexture, Object3D, Raycaster, SRGBColorSpace, Vector2 } from 'three';
+import { BackSide, CanvasTexture, Euler, Object3D, Raycaster, SRGBColorSpace, Vector2 } from 'three';
 import { useGame } from '../game/useGame';
 import { movementKeys, resolveWalkPosition, walkDirection, walkStep } from './movement';
 import { TowerArchitecture } from './TowerArchitecture';
@@ -19,7 +19,13 @@ function hotspotOf(object: Object3D): string | null {
   return null;
 }
 
-function FirstPersonRig({ onLookAt, onInspect }: { onLookAt: (id: string | null) => void; onInspect: (id: string) => void }) {
+interface SceneControls {
+  dragLook: boolean;
+  onLookAt: (id: string | null) => void;
+  onInspect: (id: string) => void;
+}
+
+function FirstPersonRig({ dragLook, onLookAt, onInspect }: SceneControls) {
   const { camera, gl, scene } = useThree();
   const { state } = useGame();
   const controlsRef = useRef<PointerLockControls | null>(null);
@@ -27,9 +33,12 @@ function FirstPersonRig({ onLookAt, onInspect }: { onLookAt: (id: string | null)
   const keys = useRef(new Set<string>());
   const lastTarget = useRef<string | null>(null);
   const elevation = useRef(0);
+  const canExplore = state.status === 'playing' && !state.activeHotspotId;
+  const canvas = gl.domElement;
 
-  const findTarget = useCallback(() => {
-    raycaster.setFromCamera(CENTER, camera);
+  const findTarget = useCallback((point = CENTER) => {
+    camera.updateMatrixWorld();
+    raycaster.setFromCamera(point, camera);
     raycaster.far = 3.2;
     const hit = raycaster.intersectObjects(scene.children, true)[0];
     return hit ? hotspotOf(hit.object) : null;
@@ -47,8 +56,15 @@ function FirstPersonRig({ onLookAt, onInspect }: { onLookAt: (id: string | null)
   useEffect(() => {
     const controls = new PointerLockControls(camera, gl.domElement);
     controlsRef.current = controls;
+    return () => {
+      controls.dispose();
+      controlsRef.current = null;
+    };
+  }, [camera, gl]);
+
+  useEffect(() => {
     const onDown = (event: KeyboardEvent) => {
-      if (document.pointerLockElement !== gl.domElement) return;
+      if (!canExplore || (!dragLook && document.pointerLockElement !== canvas)) return;
       if (event.target instanceof HTMLElement && (event.target.isContentEditable || ['INPUT', 'TEXTAREA'].includes(event.target.tagName))) return;
       const key = event.key.toLowerCase();
       if (movementKeys.has(key)) { keys.current.add(key); event.preventDefault(); }
@@ -67,23 +83,72 @@ function FirstPersonRig({ onLookAt, onInspect }: { onLookAt: (id: string | null)
       window.removeEventListener('blur', clear);
       document.removeEventListener('pointerlockchange', clear);
       document.removeEventListener('visibilitychange', onVisibility);
-      controls.dispose();
-      controlsRef.current = null;
+      clear();
     };
-  }, [camera, gl]);
+  }, [canExplore, canvas, dragLook]);
 
   useEffect(() => {
-    const handleClick = () => {
-      if (document.pointerLockElement !== gl.domElement || state.status !== 'playing' || state.activeHotspotId) return;
-      const id = findTarget();
+    if (!canExplore) return;
+    const rotation = new Euler(0, 0, 0, 'YXZ');
+    let gesture: { id: number; x: number; y: number; moved: boolean } | null = null;
+    let suppressClick = false;
+
+    const startDrag = (event: PointerEvent) => {
+      if (!dragLook || event.button !== 0 || !event.isPrimary) return;
+      suppressClick = false;
+      gesture = { id: event.pointerId, x: event.clientX, y: event.clientY, moved: false };
+      canvas.setPointerCapture(event.pointerId);
+    };
+    const moveDrag = (event: PointerEvent) => {
+      if (!gesture || gesture.id !== event.pointerId) return;
+      const dx = event.clientX - gesture.x;
+      const dy = event.clientY - gesture.y;
+      if (!gesture.moved && Math.hypot(dx, dy) < 4) return;
+      gesture.moved = true;
+      gesture.x = event.clientX;
+      gesture.y = event.clientY;
+      rotation.setFromQuaternion(camera.quaternion);
+      rotation.y -= dx * 0.004;
+      rotation.x = Math.max(-Math.PI / 2, Math.min(Math.PI / 2, rotation.x - dy * 0.004));
+      camera.quaternion.setFromEuler(rotation);
+    };
+    const endDrag = (event: PointerEvent) => {
+      if (!gesture || gesture.id !== event.pointerId) return;
+      suppressClick = gesture.moved;
+      gesture = null;
+    };
+    const handleClick = (event: MouseEvent) => {
+      const captured = document.pointerLockElement === canvas;
+      if (!captured && (!dragLook || suppressClick)) return;
+      const rect = canvas.getBoundingClientRect();
+      const point = captured ? CENTER : new Vector2(
+        ((event.clientX - rect.left) / rect.width) * 2 - 1,
+        1 - ((event.clientY - rect.top) / rect.height) * 2,
+      );
+      const id = findTarget(point);
       if (id) onInspect(id);
     };
-    gl.domElement.addEventListener('click', handleClick);
-    return () => gl.domElement.removeEventListener('click', handleClick);
-  }, [findTarget, gl, onInspect, state.status, state.activeHotspotId]);
+
+    canvas.addEventListener('pointerdown', startDrag);
+    canvas.addEventListener('pointermove', moveDrag);
+    canvas.addEventListener('lostpointercapture', endDrag);
+    canvas.addEventListener('pointerup', endDrag);
+    canvas.addEventListener('pointercancel', endDrag);
+    canvas.addEventListener('click', handleClick);
+    return () => {
+      canvas.removeEventListener('pointerdown', startDrag);
+      canvas.removeEventListener('pointermove', moveDrag);
+      canvas.removeEventListener('lostpointercapture', endDrag);
+      canvas.removeEventListener('pointerup', endDrag);
+      canvas.removeEventListener('pointercancel', endDrag);
+      canvas.removeEventListener('click', handleClick);
+      if (gesture && canvas.hasPointerCapture(gesture.id)) canvas.releasePointerCapture(gesture.id);
+    };
+  }, [camera, canExplore, canvas, dragLook, findTarget, onInspect]);
 
   useFrame((_, delta) => {
-    const active = state.status === 'playing' && !state.activeHotspotId && document.pointerLockElement === gl.domElement;
+    const captured = document.pointerLockElement === canvas;
+    const active = canExplore && (dragLook || captured);
     if (!active) {
       if (lastTarget.current !== null) { lastTarget.current = null; onLookAt(null); }
       return;
@@ -99,7 +164,7 @@ function FirstPersonRig({ onLookAt, onInspect }: { onLookAt: (id: string | null)
       elevation.current = floorHeight;
       camera.position.set(x, EYE_HEIGHT + floorHeight, z);
     }
-    const target = findTarget();
+    const target = captured ? findTarget() : null;
     if (target !== lastTarget.current) { lastTarget.current = target; onLookAt(target); }
   });
   return null;
@@ -177,68 +242,93 @@ function RoomShell() {
   </>;
 }
 
+function Lockbox() {
+  const { state } = useGame();
+  if (!state.unlockedHotspotIds.includes('desk-drawer')) return null;
+  const open = state.solvedPuzzleIds.includes('lockbox-code');
+  return <group userData={{ hotspotId: 'iron-lockbox' }} position={[0, 0.7, 0.32]}>
+    <mesh><boxGeometry args={[0.76, 0.28, 0.45]} /><meshStandardMaterial color="#474247" metalness={0.55} /></mesh>
+    <mesh position={[0, open ? 0.3 : 0.16, open ? -0.17 : 0]} rotation={[open ? -0.9 : 0, 0, 0]}>
+      <boxGeometry args={[0.8, 0.065, 0.47]} /><meshStandardMaterial color="#625758" metalness={0.55} />
+    </mesh>
+    {[-0.16, 0, 0.16].map(x => <mesh key={x} position={[x, 0.045, 0.245]} rotation={[Math.PI / 2, 0, 0]}>
+      <cylinderGeometry args={[0.052, 0.052, 0.045, 12]} /><meshStandardMaterial color="#c9a066" metalness={0.5} />
+    </mesh>)}
+  </group>;
+}
+
 function Props() {
   const { state } = useGame();
-  const chestOpen = state.solvedPuzzleIds.includes('chest-code');
-  const clockRestored = state.solvedPuzzleIds.includes('clock-time');
-  const boxOpen = state.solvedPuzzleIds.includes('music-box-riddle');
+  const calendarLifted = state.collectedItemIds.includes('brass-drawer-key');
+  const drawerOpen = state.unlockedHotspotIds.includes('desk-drawer');
+  const paperPrinted = state.solvedPuzzleIds.includes('typewriter-word');
+  const keypadPowered = state.unlockedHotspotIds.includes('tower-door');
   return <>
-    {/* Low center table: visible landmark and movement obstacle. */}
     <group position={[0, 0, 0]}>
       <mesh position={[0, 0.73, 0]}><cylinderGeometry args={[0.84, 0.84, 0.14, 12]} /><meshStandardMaterial color="#79533e" /></mesh>
       <mesh position={[0, 0.36, 0]}><cylinderGeometry args={[0.12, 0.17, 0.72, 10]} /><meshStandardMaterial color="#5f3a2e" /></mesh>
+      <group userData={{ hotspotId: 'vintage-typewriter' }} position={[0.24, 0.84, 0.35]}>
+        <mesh><boxGeometry args={[0.65, 0.09, 0.44]} /><meshStandardMaterial color="#353a39" /></mesh>
+        <mesh position={[0, 0.05, 0.07]} rotation={[-0.16, 0, 0]}><boxGeometry args={[0.57, 0.04, 0.22]} /><meshStandardMaterial color="#6c655a" /></mesh>
+        {Array.from({ length: 18 }, (_, i) => <mesh key={i} position={[-0.22 + (i % 6) * 0.088, 0.078, Math.floor(i / 6) * 0.067]}>
+          <cylinderGeometry args={[0.023, 0.025, 0.022, 8]} /><meshStandardMaterial color="#ead7ac" />
+        </mesh>)}
+        <mesh position={[0, 0.11, -0.12]} rotation={[0, 0, Math.PI / 2]}>
+          <cylinderGeometry args={[0.06, 0.06, 0.6, 12]} /><meshStandardMaterial color="#282727" />
+        </mesh>
+        {paperPrinted && <mesh position={[0, 0.24, -0.17]} rotation={[-0.22, 0, 0]}>
+          <boxGeometry args={[0.42, 0.25, 0.012]} /><meshStandardMaterial color="#f4dfad" />
+        </mesh>}
+      </group>
     </group>
     <group position={[-4.2, 0, -0.5]}>
       <mesh position={[0, 1, 0]}><boxGeometry args={[0.85, 2, 1.65]} /><meshStandardMaterial color="#66443a" /></mesh>
       <mesh position={[0.48, 0.75, 0]}><boxGeometry args={[0.05, 0.9, 0.85]} /><meshStandardMaterial color="#e18446" emissive="#c45225" emissiveIntensity={0.5} /></mesh>
     </group>
-    <group userData={{ hotspotId: 'painted-mural' }} position={[0, 1.65, -5.05]}>
-      <mesh><boxGeometry args={[2.25, 1.4, 0.12]} /><meshStandardMaterial color="#8f6049" /></mesh>
-      <mesh position={[0, 0, 0.075]}><planeGeometry args={[2.05, 1.2]} /><meshStandardMaterial color="#e8bc7c" /></mesh>
-      <mesh position={[-0.62, 0.08, 0.105]}><circleGeometry args={[0.24, 12]} /><meshStandardMaterial color="#f2d15c" /></mesh>
-      <mesh position={[0, 0.08, 0.105]}><circleGeometry args={[0.24, 8]} /><meshStandardMaterial color="#b65853" /></mesh>
-      <mesh position={[0.62, 0.08, 0.105]}><circleGeometry args={[0.24, 4]} /><meshStandardMaterial color="#e3843e" /></mesh>
-    </group>
     <group position={[-2.45, 0, -2.35]}>
       <mesh position={[0, 0.56, 0]}><boxGeometry args={[1.35, 1.1, 0.95]} /><meshStandardMaterial color="#76503d" /></mesh>
-      <group userData={{ hotspotId: 'dressing-table-chest' }}>
-        <mesh position={[0, 1.15, 0]}><boxGeometry args={[0.9, 0.47, 0.62]} /><meshStandardMaterial color="#a76b42" /></mesh>
-        <mesh position={[0, chestOpen ? 1.62 : 1.43, chestOpen ? -0.29 : 0]} rotation={[chestOpen ? -0.65 : 0, 0, 0]}>
-          <boxGeometry args={[0.94, 0.12, 0.66]} /><meshStandardMaterial color="#60402f" />
+      <group userData={{ hotspotId: 'desk-calendar' }} position={[0, 1.19, 0.12]} rotation={[-0.52, 0, 0]}>
+        <mesh><boxGeometry args={[0.57, 0.3, 0.08]} /><meshStandardMaterial color="#553a30" /></mesh>
+        <mesh position={[0, calendarLifted ? 0.055 : 0, 0.05]} rotation={[calendarLifted ? -0.55 : 0, 0, 0]}>
+          <boxGeometry args={[0.51, 0.265, 0.018]} /><meshStandardMaterial color="#f6e1b4" />
+        </mesh>
+        <mesh position={[0, 0.106, 0.065]}><boxGeometry args={[0.48, 0.039, 0.018]} /><meshStandardMaterial color="#a9494a" /></mesh>
+      </group>
+      <group userData={{ hotspotId: 'desk-drawer' }} position={[0, 0.91, drawerOpen ? 0.72 : 0.49]}>
+        <mesh><boxGeometry args={[1.17, 0.24, drawerOpen ? 0.47 : 0.08]} /><meshStandardMaterial color="#593e34" /></mesh>
+        <mesh position={[0, 0, drawerOpen ? 0.25 : 0.052]}>
+          <boxGeometry args={[0.15, 0.065, 0.045]} /><meshStandardMaterial color="#c89a54" metalness={0.55} />
         </mesh>
       </group>
-      {chestOpen && <group userData={{ hotspotId: 'diary-page' }}>
-        <mesh position={[0, 1.42, 0.38]} rotation={[-0.5, 0, 0]}><boxGeometry args={[0.53, 0.03, 0.43]} /><meshStandardMaterial color="#f4e8bb" /></mesh>
-      </group>}
     </group>
-    <group userData={{ hotspotId: 'tower-clock' }} position={[2.65, 2.05, -4.22]}>
-      <mesh rotation={[Math.PI / 2, 0, 0]}><cylinderGeometry args={[0.84, 0.84, 0.22, 32]} /><meshStandardMaterial color={clockRestored ? '#c08a44' : '#654239'} metalness={0.3} roughness={0.5} /></mesh>
-      <mesh position={[0, 0, 0.13]}><circleGeometry args={[0.7, 32]} /><meshStandardMaterial color="#f2e2ba" /></mesh>
-      <mesh position={[0, 0.24, 0.16]}><boxGeometry args={[0.055, 0.5, 0.025]} /><meshStandardMaterial color="#3e3031" /></mesh>
-      <mesh position={[-0.23, 0, 0.17]} rotation={[0, 0, -Math.PI / 2]}><boxGeometry args={[0.05, 0.43, 0.025]} /><meshStandardMaterial color="#3e3031" /></mesh>
-      <mesh position={[0, -0.01, 0.19]}><sphereGeometry args={[0.07, 12, 12]} /><meshStandardMaterial color="#6b4239" /></mesh>
+    <group userData={{ hotspotId: 'wall-clock' }} position={[0, 1.96, -4.88]}>
+      <mesh rotation={[Math.PI / 2, 0, 0]}><cylinderGeometry args={[0.69, 0.69, 0.22, 32]} /><meshStandardMaterial color="#654239" /></mesh>
+      <mesh position={[0, 0, 0.13]}><circleGeometry args={[0.56, 32]} /><meshStandardMaterial color="#f2e2ba" /></mesh>
+      {Array.from({ length: 12 }, (_, i) => i * Math.PI / 6).map(angle => <mesh key={angle}
+        position={[Math.sin(angle) * 0.475, Math.cos(angle) * 0.475, 0.15]} rotation={[0, 0, -angle]}>
+        <boxGeometry args={[0.027, 0.08, 0.015]} /><meshStandardMaterial color="#684a33" />
+      </mesh>)}
+      <mesh position={[0, 0.19, 0.17]}><boxGeometry args={[0.034, 0.38, 0.025]} /><meshStandardMaterial color="#3e3031" /></mesh>
+      <mesh position={[0.14, 0, 0.18]}><boxGeometry args={[0.28, 0.054, 0.025]} /><meshStandardMaterial color="#3e3031" /></mesh>
+      <mesh position={[0, 0, 0.2]}><sphereGeometry args={[0.048, 12, 12]} /><meshStandardMaterial color="#6b4239" /></mesh>
     </group>
-    <group position={[3.25, 0, -0.4]}>
-      <mesh position={[0, 0.52, 0]}><cylinderGeometry args={[0.34, 0.42, 1.04, 8]} /><meshStandardMaterial color="#654536" /></mesh>
-      <group userData={{ hotspotId: 'lantern-music-box' }} position={[0, 1.2, 0]}>
-        <mesh><cylinderGeometry args={[0.43, 0.43, 0.27, 8]} /><meshStandardMaterial color={boxOpen ? '#cfaa62' : '#8d623e'} metalness={0.35} /></mesh>
-        <mesh position={[0, 0.41, 0]}><cylinderGeometry args={[0.25, 0.38, 0.7, 6]} /><meshStandardMaterial color={clockRestored ? '#ffe0a0' : '#b3a283'} emissive={clockRestored ? '#d78937' : '#000000'} emissiveIntensity={0.35} /></mesh>
-        <mesh position={[0, 0.83, 0]}><coneGeometry args={[0.38, 0.2, 6]} /><meshStandardMaterial color="#6f4938" /></mesh>
-      </group>
-    </group>
-    <group userData={{ hotspotId: 'tower-door' }} position={[0, 1.5, 5.03]} rotation={[0, Math.PI, 0]}>
+    <group userData={{ hotspotId: 'tower-door' }} position={[0, 1.5, 4.96]} rotation={[0, Math.PI, 0]}>
       <mesh><boxGeometry args={[1.75, 3, 0.16]} /><meshStandardMaterial color="#5e3d35" /></mesh>
       <mesh position={[0, 0, 0.09]}><boxGeometry args={[1.47, 2.75, 0.05]} /><meshStandardMaterial color="#8e5940" /></mesh>
-      <mesh position={[0.52, 0, 0.14]}><sphereGeometry args={[0.1, 10, 10]} /><meshStandardMaterial color="#ddad62" metalness={0.6} /></mesh>
+      <mesh position={[0.52, -0.17, 0.14]}><sphereGeometry args={[0.1, 10, 10]} /><meshStandardMaterial color="#ddad62" metalness={0.6} /></mesh>
+      <mesh position={[0.52, 0.24, 0.16]}><boxGeometry args={[0.28, 0.37, 0.11]} /><meshStandardMaterial color="#3d3536" /></mesh>
+      <mesh position={[0.52, 0.32, 0.225]}><boxGeometry args={[0.19, 0.1, 0.024]} />
+        <meshStandardMaterial color={keypadPowered ? '#b9d49d' : '#635653'} emissive={keypadPowered ? '#6d9f4f' : '#000000'} />
+      </mesh>
     </group>
   </>;
 }
 
-export function TowerScene({ onLookAt, onInspect }: { onLookAt: (id: string | null) => void; onInspect: (id: string) => void }) {
+export function TowerScene({ dragLook, onLookAt, onInspect }: SceneControls) {
   return <Canvas shadows dpr={[1, 1.5]} camera={{ position: START_POSITION, fov: 72, near: 0.05, far: 40 }}>
     <RoomShell />
-    <TowerArchitecture />
+    <TowerArchitecture lockbox={<Lockbox />} />
     <Props />
-    <FirstPersonRig onLookAt={onLookAt} onInspect={onInspect} />
+    <FirstPersonRig dragLook={dragLook} onLookAt={onLookAt} onInspect={onInspect} />
   </Canvas>;
 }

@@ -2,15 +2,9 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import { CanvasTexture, CatmullRomCurve3, DoubleSide, SRGBColorSpace, Vector3 } from 'three';
 
-type IntroPhase = 'arrival' | 'approaching' | 'at-base' | 'climbing' | 'dialogue' | 'dissolving';
+import { towerIntroDialogue as dialogue } from '../data/rapunzelRoom';
 
-const dialogue = [
-  'You found my tower. I feared the path had forgotten me.',
-  'My braid brought you here. I can only stay long enough to show you the way.',
-  'Walk with W, A, S, and D or the arrow keys. Move the mouse to look. Aim at an object and click to inspect it. Press Esc to free the mouse.',
-  'Start with the painted mural. Its clues lead through the chest, the clock, and the music box.',
-  'Find the golden key and open the door before the final chime. Perhaps I’m only a memory now. If I fade, keep going.',
-];
+type IntroPhase = 'arrival' | 'approaching' | 'at-base' | 'climbing' | 'dialogue' | 'dissolving';
 
 const ivyLeaves = Array.from({ length: 180 }, (_, index) => {
   const high = index >= 112;
