@@ -1,0 +1,191 @@
+@import url('https://fonts.googleapis.com/css2?family=Grandstander:wght@500&family=Patrick+Hand&display=swap');
+
+:root {
+  --wood: #c9925a;
+  --wood-dark: #a56e3f;
+  --outline: #7a4a26;
+  --brown-text: #4a2c18;
+  --paper: #f7f0e2;
+  --ink: #3d3328;
+  --gold: #e0b23a;
+  --sticky: #f3d34a;
+  --cream: #fff8e8;
+  --lilac: #8f6aa8;
+  --orange: #e98a3c;
+  --soft-shadow: 3px 4px 0 rgba(90, 60, 30, .18);
+  font-family: 'Grandstander', cursive;
+}
+
+.game-app { min-height: 0; height: 100dvh; color: var(--cream); }
+.scene-host { z-index: 0; }
+.storybook-title { position: absolute; z-index: 2; top: clamp(16px, 3vw, 38px); left: clamp(17px, 3vw, 42px); width: min(42vw, 460px); pointer-events: none; transform: rotate(-3deg); transform-origin: left top; }
+.storybook-title span { display: block; margin: 0 0 5px 8px; font: 500 clamp(10px, .9vw, 13px) 'Grandstander', cursive; letter-spacing: .19em; text-transform: uppercase; color: var(--cream); text-shadow: 1px 2px 0 var(--brown-text); }
+.storybook-title h1 { margin: 0; color: var(--cream); font: 500 clamp(25px, 3.1vw, 48px)/.99 'Grandstander', cursive; letter-spacing: -.035em; -webkit-text-stroke: 2px var(--lilac); paint-order: stroke fill; text-shadow: 3px 4px 0 #4a2c18a8; }
+
+.hud-right { position: absolute; z-index: 2; top: clamp(14px, 2.4vw, 30px); right: clamp(13px, 2.5vw, 34px); width: clamp(216px, 22vw, 286px); display: grid; justify-items: end; gap: 13px; pointer-events: none; }
+.timer-plank { position: relative; width: min(100%, 220px); padding: 12px 20px 9px 32px; color: var(--cream); background: var(--wood-dark); border: 3px solid var(--outline); clip-path: polygon(16% 0, 100% 0, 100% 100%, 16% 100%, 0 50%); box-shadow: var(--soft-shadow); text-align: center; transform: rotate(2deg); }
+.timer-plank::after { content: ''; position: absolute; inset: 5px 7px 5px 23px; border-top: 1px solid #f7e0b070; border-bottom: 1px solid #7044216b; pointer-events: none; }
+.timer-plank small { display: block; font: 500 12px 'Grandstander', cursive; letter-spacing: .08em; text-transform: uppercase; }
+.timer-plank strong { display: block; margin-top: 2px; font: 500 31px/.95 'Grandstander', cursive; font-variant-numeric: tabular-nums; }
+.clues-widget { width: 100%; position: relative; }
+.clues-ribbon { position: relative; z-index: 1; display: flex; justify-content: space-between; align-items: center; gap: 8px; margin: 0 3px -6px -5px; padding: 7px 11px 5px 19px; min-height: 38px; color: var(--brown-text); background: var(--gold); border: 3px solid var(--outline); box-shadow: var(--soft-shadow); clip-path: polygon(0 0, 100% 0, 95% 50%, 100% 100%, 0 100%, 5% 50%); transform: rotate(1.5deg); }
+.clues-ribbon h2 { font: 500 20px 'Grandstander', cursive; margin: 0; }
+.clues-ribbon span { min-width: 51px; padding: 3px 5px 1px; border: 2px solid var(--outline); border-radius: 9px; background: var(--paper); text-align: center; font-size: 13px; white-space: nowrap; }
+.clues-paper { max-height: min(40vh, 300px); overflow: auto; padding: 19px 15px 14px; color: var(--ink); background-color: var(--paper); background-image: repeating-linear-gradient(0deg, transparent 0 27px, #b58b6740 28px 29px); border: 3px solid var(--outline); box-shadow: var(--soft-shadow); transform: rotate(-2deg); animation: note-pop .26s ease-out; }
+.clues-paper ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.clues-paper li { display: flex; align-items: flex-start; gap: 8px; font: 500 14px/1.15 'Grandstander', cursive; }
+.clues-paper li:nth-child(2) { transform: rotate(1deg); }
+.clues-paper li:nth-child(3) { transform: rotate(-1deg); }
+.clues-paper li.is-done > span:nth-child(2) { text-decoration: line-through; text-decoration-thickness: 2px; opacity: .68; }
+.clue-box { flex: 0 0 16px; height: 16px; border: 2px solid var(--brown-text); border-radius: 2px; font: 17px/11px 'Patrick Hand', cursive; text-align: center; }
+.clue-lock { flex: 0 0 14px; width: 14px; height: 16px; margin-left: auto; color: var(--outline); }
+.clue-reveal { margin: 12px 0 0; padding-top: 9px; border-top: 1px dashed #7a4a2690; color: var(--ink); font: 17px/1.12 'Patrick Hand', cursive; }
+
+.pause-area { position: absolute; z-index: 3; top: clamp(170px, 27vh, 235px); left: clamp(20px, 5vw, 78px); display: flex; align-items: center; gap: clamp(12px, 3vw, 45px); max-width: calc(100vw - 40px); animation: sign-wobble .35s ease-out both; }
+.signpost { position: relative; width: clamp(188px, 20vw, 253px); min-height: 296px; display: grid; align-content: start; gap: 8px; padding: 16px 0 35px; isolation: isolate; }
+.signpost::before { content: ''; position: absolute; z-index: -1; top: 0; bottom: -19px; left: 46%; width: 24px; border: 3px solid #5f371e; border-radius: 9px 9px 2px 2px; background: #80502d; box-shadow: var(--soft-shadow); transform: rotate(-1deg); }
+.signpost-nail { position: absolute; top: 5px; left: calc(46% + 8px); width: 8px; height: 8px; border-radius: 50%; background: #d8bc82; border: 2px solid #684324; z-index: 2; }
+.sign-plank { position: relative; isolation: isolate; width: 100%; min-height: 51px; display: flex; align-items: center; justify-content: center; gap: 8px; border: 0; padding: 9px 15px 7px 10px; color: var(--brown-text); font: 500 22px/1 'Grandstander', cursive; background: var(--outline); clip-path: polygon(0 0, 86% 0, 100% 50%, 86% 100%, 0 100%, 5% 50%); filter: drop-shadow(3px 4px 0 rgba(90,60,30,.18)); transition: translate .16s ease, filter .16s ease; }
+.sign-plank::before { content: ''; position: absolute; inset: 3px; z-index: -1; background: repeating-linear-gradient(0deg, #c9925a 0 10px, #c58c53 11px 13px); clip-path: polygon(0 0, 85% 0, 100% 50%, 85% 100%, 0 100%, 5% 50%); }
+.sign-plank:nth-of-type(2) { transform: rotate(-2deg); }
+.sign-plank:nth-of-type(3) { transform: rotate(2deg); }
+.sign-plank:nth-of-type(4) { transform: rotate(-1deg); }
+.sign-plank:hover { translate: 6px 0; filter: brightness(1.08) drop-shadow(3px 4px 0 rgba(90,60,30,.18)); }
+.sign-plank:focus-visible, .paper-action:focus-visible, .note-close:focus-visible { outline: 3px solid var(--cream); outline-offset: 3px; }
+.sign-plank--main { min-height: 64px; font-size: 28px; }
+.sign-plank--main svg { width: 26px; height: 26px; flex: 0 0 26px; }
+.controls-note, .menu-note { width: clamp(170px, 18vw, 229px); padding: 18px 18px 15px; color: var(--ink); background: var(--paper); border: 3px solid var(--outline); box-shadow: var(--soft-shadow); transform: rotate(3deg); }
+.controls-note { display: grid; gap: 5px; font: 16px/1.12 'Patrick Hand', cursive; }
+.controls-note strong { margin-bottom: 5px; font: 500 18px 'Grandstander', cursive; }
+.controls-note span::before { content: '✦'; margin-right: 7px; color: var(--orange); }
+.menu-note { width: min(250px, 25vw); min-width: 190px; align-self: flex-start; position: relative; transform: rotate(-2deg); font: 17px/1.2 'Patrick Hand', cursive; }
+.menu-note h2 { font: 500 21px 'Grandstander', cursive; margin: 0 22px 10px 0; }
+.menu-note p { margin: 0 0 12px; }
+.note-close, .hint-bubble button { position: absolute; top: 5px; right: 6px; width: 24px; height: 24px; border: 0; background: transparent; color: var(--brown-text); font-size: 23px; line-height: 1; }
+.paper-action { border: 2px solid var(--outline); border-radius: 5px; padding: 7px 10px 4px; color: var(--brown-text); background: var(--gold); box-shadow: 2px 3px 0 #7a4a2638; font: 500 16px 'Grandstander', cursive; }
+.setting-row { display: flex; align-items: center; gap: 8px; cursor: pointer; }
+.setting-row input { accent-color: var(--outline); width: 17px; height: 17px; }
+
+.reticle { font: 500 31px 'Grandstander', cursive; color: var(--cream); text-shadow: 2px 2px 0 var(--brown-text); }
+.reticle.aimed { color: var(--sticky); }
+.target-label { color: var(--ink); background: var(--paper); border: 2px solid var(--outline); border-radius: 3px; font: 14px 'Patrick Hand', cursive; box-shadow: var(--soft-shadow); }
+.candle-meter { position: absolute; z-index: 2; bottom: clamp(18px, 3vw, 34px); left: clamp(17px, 3vw, 42px); width: clamp(170px, 20vw, 260px); pointer-events: none; transform: rotate(-1deg); }
+.candle-label { width: max-content; margin-bottom: 6px; padding: 3px 6px 1px; border-radius: 4px; background: #4a2c18bf; font: 500 17px 'Grandstander', cursive; text-shadow: 2px 2px 0 var(--brown-text); }
+.candle-label span { font-size: 19px; }
+.candle-track { height: 22px; overflow: hidden; border: 3px solid var(--cream); border-radius: 10px; background: #2f211b9e; box-shadow: var(--soft-shadow); }
+.candle-track span { display: block; height: 100%; border-radius: 6px; background: var(--orange); transition: width .4s linear; }
+.inventory-dock { position: absolute; z-index: 2; bottom: clamp(17px, 3vw, 32px); right: clamp(13px, 2.5vw, 34px); pointer-events: none; transform: rotate(1deg); }
+.inventory-dock h2 { width: max-content; margin: 0 0 5px auto; padding: 3px 6px 1px; border-radius: 4px; color: var(--cream); background: #4a2c18bf; font: 500 17px 'Grandstander', cursive; text-shadow: 2px 2px 0 var(--brown-text); }
+.inventory-slots { display: flex; gap: 8px; }
+.inventory-slot-wrap { display: grid; justify-items: center; gap: 4px; }
+.inventory-slot { width: clamp(44px, 5vw, 58px); height: clamp(44px, 5vw, 58px); display: grid; place-items: center; color: var(--cream); background: #39271c91; border: 3px solid var(--cream); border-radius: 8px; box-shadow: var(--soft-shadow); }
+.inventory-slot span { font: 34px/1 'Grandstander', cursive; text-shadow: 2px 2px 0 var(--outline); }
+.inventory-slot svg { width: 32px; height: 32px; color: var(--cream); filter: drop-shadow(2px 2px 0 var(--outline)); }
+.inventory-slot-wrap small { min-width: 21px; padding: 1px 4px 0; color: var(--brown-text); background: var(--cream); border: 1px solid var(--outline); border-radius: 3px; text-align: center; font: 500 12px 'Grandstander', cursive; }
+.hint-bubble { position: absolute; z-index: 4; left: clamp(22px, 5vw, 77px); bottom: 115px; width: min(310px, calc(100vw - 44px)); padding: 16px 35px 15px 18px; border: 3px solid var(--outline); color: var(--ink); background: var(--sticky); box-shadow: var(--soft-shadow); transform: rotate(-2deg); }
+.hint-bubble::after { content: ''; position: absolute; bottom: -20px; left: 35px; width: 24px; height: 21px; background: var(--sticky); border-left: 3px solid var(--outline); border-bottom: 3px solid var(--outline); clip-path: polygon(0 0, 100% 0, 0 100%); }
+.hint-bubble strong { font: 500 18px 'Grandstander', cursive; }
+.hint-bubble p { margin: 5px 0 0; font: 17px/1.15 'Patrick Hand', cursive; }
+.game-feedback { bottom: 104px; max-width: min(500px, 50vw); border: 2px solid var(--outline); border-radius: 3px; color: var(--ink); background: var(--paper); box-shadow: var(--soft-shadow); font: 16px/1.12 'Patrick Hand', cursive; }
+.game-feedback.error { background: #f5d9c6; }
+.game-feedback.success { background: #e8e8bc; }
+.inspection-panel { width: min(460px, calc(100vw - 32px)); max-height: min(70vh, 600px); padding: 25px; border: 3px solid var(--outline); border-radius: 4px; color: var(--ink); background: var(--paper); background-image: repeating-linear-gradient(0deg, transparent 0 31px, #a57c5231 32px 33px); box-shadow: var(--soft-shadow); transform: translate(-50%, -50%) rotate(-1deg); }
+.inspection-panel h2 { font: 500 28px 'Grandstander', cursive; color: var(--brown-text); }
+.inspection-panel p, .inspection-panel blockquote { font: 19px/1.23 'Patrick Hand', cursive; }
+.inspection-panel .eyebrow, .inspection-panel label { font: 500 13px 'Grandstander', cursive; color: var(--outline); }
+.inspection-panel blockquote { border-left: 4px solid var(--gold); background: #f3deb3; }
+.inspection-panel .primary, .outcome button { border: 3px solid var(--outline); border-radius: 5px; color: var(--brown-text); background: var(--gold); box-shadow: var(--soft-shadow); font: 500 17px 'Grandstander', cursive; }
+.inspection-panel .quiet, .inspection-panel .text-button { color: var(--outline); font: 500 15px 'Grandstander', cursive; }
+.inspection-panel .answer-row input { border: 2px solid var(--outline); border-radius: 4px; background: #fffaf0; color: var(--ink); font: 20px 'Patrick Hand', cursive; }
+.inspection-panel .hint { border: 2px solid var(--outline); border-radius: 0; background: var(--sticky); }
+.inspection-panel .inspection-help { font-size: 15px; }
+.debug-shortcuts { position: absolute; z-index: 6; left: 10px; bottom: 100px; width: 170px; max-height: 30vh; overflow: auto; padding: 8px; color: var(--ink); background: var(--paper); border: 2px solid var(--outline); }
+.debug-shortcuts span { font-size: 11px; }
+
+/* Story screens use the same hand-painted UI without changing either 3D scene. */
+.intro-heading { transform: rotate(-3deg); transform-origin: left top; text-shadow: 3px 4px 0 #4a2c1880; }
+.intro-heading span { color: var(--cream); font: 500 clamp(25px, 3.1vw, 48px)/1 'Grandstander', cursive; -webkit-text-stroke: 2px var(--lilac); paint-order: stroke fill; }
+.intro-heading small { order: -1; font: 500 12px 'Grandstander', cursive; letter-spacing: .16em; color: var(--cream); }
+.intro-skip, .intro-action button { border: 3px solid var(--outline); border-radius: 4px; background: var(--wood); color: var(--brown-text); box-shadow: var(--soft-shadow); font: 500 16px 'Grandstander', cursive; }
+.intro-skip:hover, .intro-action button:hover { background: var(--gold); }
+.intro-action p, .intro-motion-caption { font: 24px/1.1 'Patrick Hand', cursive; }
+.ghost-dialogue { border: 3px solid var(--outline); border-radius: 4px; background: var(--paper); box-shadow: var(--soft-shadow); color: var(--ink); }
+.ghost-dialogue__name { border: 3px solid var(--outline); background: var(--gold); color: var(--brown-text); font: 500 19px 'Grandstander', cursive; letter-spacing: .04em; }
+.ghost-dialogue__portrait { border: 3px solid var(--outline); background: var(--paper); box-shadow: var(--soft-shadow); }
+.ghost-dialogue p { color: var(--ink); font: 24px/1.25 'Patrick Hand', cursive; }
+.ghost-dialogue__next { color: var(--brown-text); }
+.ghost-dialogue__next small { font: 500 11px 'Grandstander', cursive; }
+.outcome-backdrop { background: #2b1d14b8; }
+.outcome, .loss-screen__content { border: 3px solid var(--outline); border-radius: 5px; background: var(--paper); color: var(--ink); box-shadow: var(--soft-shadow); }
+.outcome { transform: rotate(-1deg); }
+.outcome h2, .loss-screen h2 { color: var(--brown-text); font: 500 clamp(32px, 5vw, 56px)/1 'Grandstander', cursive; }
+.outcome p, .loss-screen__message { color: var(--ink); font: 21px/1.24 'Patrick Hand', cursive; }
+.outcome-symbol { color: var(--gold); }
+.loss-screen { background: #3d2b25; }
+.loss-screen::before { display: none; }
+.loss-screen__content { padding: clamp(23px, 5vw, 42px); transform: rotate(-1deg); }
+.loss-screen__clock { color: var(--outline); filter: none; }
+.loss-screen__time { color: var(--outline); font: 500 15px 'Grandstander', cursive; }
+.loss-screen__subtitle { color: var(--outline); }
+.loss-screen__progress { border-color: #7a4a265e; color: var(--brown-text); }
+.loss-screen__progress strong { color: var(--brown-text); }
+.loss-screen button { border: 3px solid var(--outline); border-radius: 5px; color: var(--brown-text); background: var(--gold); box-shadow: var(--soft-shadow); font: 500 18px 'Grandstander', cursive; }
+.loss-screen button:hover { background: var(--wood); border-color: var(--outline); }
+
+@keyframes sign-wobble { from { opacity: 0; transform: translateX(-22px) rotate(-5deg); } 65% { opacity: 1; transform: translateX(4px) rotate(2deg); } to { opacity: 1; transform: translateX(0) rotate(0); } }
+@keyframes note-pop { from { opacity: .6; scale: .9; } to { opacity: 1; scale: 1; } }
+
+@media (max-width: 850px) {
+  .storybook-title { width: min(51vw, 350px); }
+  .storybook-title h1 { font-size: clamp(24px, 3.8vw, 34px); }
+  .hud-right { width: 220px; }
+  .pause-area { top: 23vh; }
+  .controls-note { width: 165px; }
+  .menu-note { position: absolute; top: 310px; left: 0; width: 210px; }
+  .inspection-panel { left: 50%; }
+}
+@media (max-width: 600px) {
+  .intro-heading span { font-size: 22px; -webkit-text-stroke-width: 1.5px; }
+  .intro-heading small { font-size: 10px; }
+  .intro-skip { font-size: 12px; }
+  .ghost-dialogue p { font-size: 18px; }
+  .ghost-dialogue__name { font-size: 14px; }
+  .loss-screen__content { padding: 20px; }
+  .loss-screen h2 { font-size: 39px; }
+  .storybook-title { top: 15px; left: 14px; width: calc(100vw - 170px); }
+  .storybook-title span { font-size: 9px; line-height: 1.15; letter-spacing: .1em; margin-left: 2px; }
+  .storybook-title h1 { font-size: clamp(20px, 5vw, 27px); -webkit-text-stroke-width: 1.5px; }
+  .hud-right { top: 12px; right: 10px; width: 154px; gap: 9px; }
+  .timer-plank { width: 138px; padding: 8px 8px 6px 21px; }
+  .timer-plank small { font-size: 9px; }
+  .timer-plank strong { font-size: 23px; }
+  .clues-ribbon { min-height: 32px; padding: 4px 8px 3px 12px; }
+  .clues-ribbon h2 { font-size: 16px; }
+  .clues-ribbon span { font-size: 10px; min-width: 42px; }
+  .clues-paper { padding: 16px 7px 9px; max-height: min(37vh, 210px); }
+  .clues-paper li { font-size: 12px; gap: 5px; }
+  .clue-box { flex-basis: 14px; width: 14px; height: 14px; }
+  .clue-reveal { font-size: 14px; }
+  .pause-area { top: 27vh; left: 15px; gap: 8px; }
+  .signpost { width: 175px; min-height: 258px; }
+  .sign-plank { min-height: 44px; font-size: 18px; }
+  .sign-plank--main { min-height: 55px; font-size: 23px; }
+  .sign-plank--main svg { width: 21px; height: 21px; flex-basis: 21px; }
+  .controls-note { width: min(145px, calc(100vw - 210px)); padding: 11px 8px; font-size: 13px; }
+  .controls-note strong { font-size: 14px; }
+  .menu-note { top: 265px; left: 3px; min-width: 190px; }
+  .candle-meter { left: 12px; bottom: 17px; width: 140px; }
+  .candle-label { font-size: 12px; }
+  .candle-track { height: 17px; }
+  .inventory-dock { right: 9px; bottom: 15px; }
+  .inventory-dock h2 { font-size: 12px; }
+  .inventory-slots { gap: 4px; }
+  .inventory-slot { width: clamp(33px, 9vw, 42px); height: clamp(33px, 9vw, 42px); border-width: 2px; border-radius: 5px; }
+  .inventory-slot span { font-size: 23px; }
+  .inventory-slot svg { width: 23px; height: 23px; }
+  .inventory-slot-wrap small { font-size: 10px; }
+  .game-feedback { bottom: 83px; max-width: calc(100vw - 24px); font-size: 14px; }
+  .hint-bubble { bottom: 110px; }
+  .inspection-panel { max-height: calc(100dvh - 120px); padding: 19px; }
+}
+@media (prefers-reduced-motion: reduce) { .pause-area, .clues-paper { animation: none; } .sign-plank, .candle-track span { transition: none; } }
