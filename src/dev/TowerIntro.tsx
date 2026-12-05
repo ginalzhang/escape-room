@@ -1,10 +1,12 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
-import { CanvasTexture, CatmullRomCurve3, DoubleSide, SRGBColorSpace, Vector3 } from 'three';
+import { CanvasTexture, CatmullRomCurve3, DoubleSide, MathUtils, Matrix4, Quaternion, SRGBColorSpace, Vector3 } from 'three';
 
 import { towerIntroDialogue as dialogue } from '../data/rapunzelRoom';
+import { RapunzelAtWindow } from './RapunzelAtWindow';
+import { TowerEntrance } from './TowerEntrance';
 
-type IntroPhase = 'arrival' | 'approaching' | 'at-base' | 'climbing' | 'dialogue' | 'dissolving';
+type IntroPhase = 'arrival' | 'approaching' | 'at-base' | 'climbing' | 'at-window' | 'entering' | 'closing-door' | 'dialogue' | 'shattering';
 
 const ivyLeaves = Array.from({ length: 180 }, (_, index) => {
   const high = index >= 112;
@@ -60,20 +62,6 @@ const masonry = Array.from({ length: 46 }, (_, index) => {
   return { x, y, z: Math.sqrt(Math.max(0, radius * radius - x * x)) + 0.012, width: 0.18 + index % 4 * 0.08 };
 });
 
-const hairStrands = Array.from({ length: 5 }, (_, strand) => {
-  const points = Array.from({ length: 32 }, (_, step) => {
-    const t = step / 31;
-    const coil = t * Math.PI * 28 + strand * Math.PI * 2 / 5;
-    const taper = 0.12 + 0.09 * Math.sin(t * Math.PI);
-    return new Vector3(
-      0.8 + 0.3 * Math.sin(t * 7) + Math.sin(coil) * taper,
-      18.25 - t * 17.1,
-      3.03 - t * 1.4 + Math.cos(coil) * taper,
-    );
-  });
-  return new CatmullRomCurve3(points);
-});
-
 function Roof({ position, radius, height }: { position: [number, number, number]; radius: number; height: number }) {
   const bands = Array.from({ length: 11 }, (_, index) => index);
   const shingles = useMemo(makeShingleTexture, []);
@@ -95,7 +83,7 @@ function Roof({ position, radius, height }: { position: [number, number, number]
   </group>;
 }
 
-function TowerModel({ phase }: { phase: IntroPhase }) {
+function TowerModel() {
   const vineCurves = useMemo(() => Array.from({ length: 4 }, (_, vine) => new CatmullRomCurve3(
     Array.from({ length: 24 }, (_, step) => {
       const y = 0.6 + step * 0.72;
@@ -139,12 +127,11 @@ function TowerModel({ phase }: { phase: IntroPhase }) {
         <mesh position={[0, 16.45, 2.85]}><boxGeometry args={[0.44, 0.18, 0.32]} /><meshStandardMaterial color="#9a745c" /></mesh>
       </group>;
     })}
-    <mesh position={[0, 18.5, 0]} castShadow receiveShadow><cylinderGeometry args={[2.78, 2.78, 4.0, 32]} /><meshStandardMaterial color="#dfcba8" roughness={1} /></mesh>
     {[16.72, 20.37].map(y => <mesh key={y} position={[0, y, 0]} rotation={[-Math.PI / 2, 0, 0]}>
       <torusGeometry args={[2.82, 0.13, 7, 48]} /><meshStandardMaterial color="#625347" />
     </mesh>)}
-    {Array.from({ length: 8 }, (_, index) => {
-      const angle = index * Math.PI / 4 + Math.PI / 8;
+    {Array.from({ length: 7 }, (_, index) => {
+      const angle = (index + 1) * Math.PI / 4 + Math.PI / 8;
       return <mesh key={index} position={[Math.sin(angle) * 2.79, 18.45, Math.cos(angle) * 2.79]} rotation={[0, angle, 0]}>
         <boxGeometry args={[0.15, 3.8, 0.2]} /><meshStandardMaterial color="#55473d" />
       </mesh>;
@@ -157,12 +144,6 @@ function TowerModel({ phase }: { phase: IntroPhase }) {
       <mesh position={[0, 1.13, 0.39]}><boxGeometry args={[1.5, 0.19, 0.75]} /><meshStandardMaterial color="#436e62" /></mesh>
       <mesh position={[0, -1.14, 0.39]}><boxGeometry args={[1.5, 0.19, 0.75]} /><meshStandardMaterial color="#436e62" /></mesh>
     </group>
-    <group position={[0.8, 18.46, 2.8]}>
-      <mesh><boxGeometry args={[1.7, 2.32, 0.18]} /><meshStandardMaterial color="#765746" /></mesh>
-      <mesh position={[0, 0, 0.12]}><boxGeometry args={[1.42, 2.07, 0.08]} /><meshStandardMaterial color="#27374a" /></mesh>
-      <mesh position={[0, -1.26, 0.42]}><boxGeometry args={[1.95, 0.17, 0.68]} /><meshStandardMaterial color="#8a765e" /></mesh>
-      <mesh position={[0, 1.24, 0.15]}><boxGeometry args={[1.95, 0.19, 0.33]} /><meshStandardMaterial color="#6e594b" /></mesh>
-    </group>
     <mesh position={[0, 20.83, 0]} castShadow><cylinderGeometry args={[3.15, 3.4, 0.58, 32]} /><meshStandardMaterial color="#564067" roughness={1} /></mesh>
     <Roof position={[0, 21.05, 0]} radius={2.9} height={1.85} />
     <Roof position={[0.35, 22.34, -0.25]} radius={1.15} height={6.3} />
@@ -171,25 +152,31 @@ function TowerModel({ phase }: { phase: IntroPhase }) {
       <Roof position={[0, 1.32, 0]} radius={1.1} height={3.3} />
     </group>
     <group position={[2.45, 20.17, -0.6]}><Roof position={[0, 0, 0]} radius={0.78} height={2.3} /></group>
-    {hairStrands.map((curve, index) => <mesh key={index}>
-      <tubeGeometry args={[curve, 180, index === 0 ? 0.16 : 0.085, 8, false]} />
-      <meshStandardMaterial color={index % 2 ? '#34333d' : '#161720'} emissive="#293447" emissiveIntensity={phase === 'climbing' ? 0.3 : 0.16} roughness={0.48} metalness={0.12} />
-    </mesh>)}
+
   </group>;
 }
 
 const START_POSITION = new Vector3(0.8, 1.7, 34);
 const BASE_POSITION = new Vector3(0.8, 1.7, 3.3);
-const WINDOW_POSITION = new Vector3(0.8, 18.2, 5.1);
+const WINDOW_POSITION = new Vector3(0.8, 18.45, 6.1);
 const START_LOOK = new Vector3(0.8, 14, 0);
 const BASE_LOOK = new Vector3(0.8, 2.3, 1.8);
-const WINDOW_LOOK = new Vector3(0.8, 18.5, 2.5);
+const WINDOW_LOOK = new Vector3(0.8, 18.48, 3.26);
 
-function CinematicCamera({ phase, movement, onPhaseChange, onReachedWindow }: {
+const INSIDE_POSITION = new Vector3(0.31, 18.56, -0.26);
+const INSIDE_LOOK = new Vector3(0.97, 18.51, 2.28);
+const UP = new Vector3(0, 1, 0);
+const entryFacing = new Quaternion().setFromRotationMatrix(new Matrix4().lookAt(WINDOW_POSITION, WINDOW_LOOK, UP));
+const insideFacing = new Quaternion().setFromRotationMatrix(new Matrix4().lookAt(INSIDE_POSITION, INSIDE_LOOK, UP));
+const ENTRY_SECONDS = 1.65;
+
+function CinematicCamera({ phase, movement, entry, onPhaseChange, onReachedWindow, onEntered }: {
   phase: IntroPhase;
   movement: React.RefObject<number>;
+  entry: React.RefObject<number>;
   onPhaseChange: (phase: IntroPhase) => void;
   onReachedWindow: () => void;
+  onEntered: () => void;
 }) {
   const { camera } = useThree();
   const currentLook = useRef(START_LOOK.clone());
@@ -200,9 +187,21 @@ function CinematicCamera({ phase, movement, onPhaseChange, onReachedWindow }: {
     camera.lookAt(START_LOOK);
   }, [camera]);
   useFrame((_, delta) => {
-    if (phase === 'dialogue' || phase === 'dissolving' || movement.current === 0) return;
+    if (phase === 'entering') {
+      if (entry.current >= 1) return;
+      entry.current = Math.min(1, entry.current + Math.min(delta, 0.1) / ENTRY_SECONDS);
+      const step = MathUtils.smoothstep(entry.current, 0, 1);
+      camera.position.lerpVectors(WINDOW_POSITION, INSIDE_POSITION, step);
+      camera.quaternion.slerpQuaternions(entryFacing, insideFacing, MathUtils.smoothstep(entry.current, 0.52, 1));
+      if (entry.current >= 1) onEntered();
+      return;
+    }
+    if (travel.current >= 2 || movement.current === 0) return;
     const direction = movement.current;
-    const duration = travel.current < 1 || (travel.current === 1 && direction < 0) ? 4.5 : 5.5;
+    const onApproach = travel.current < 1 || (travel.current === 1 && direction < 0);
+    const towerTravelSeconds = direction > 0 ? 3.2 : 5.5;
+    const approachSeconds = direction > 0 ? 2.8 : 4.5;
+    const duration = onApproach ? approachSeconds : towerTravelSeconds;
     travel.current = Math.max(0, Math.min(2, travel.current + direction * Math.min(delta, 0.1) / duration));
     const climbing = travel.current > 1;
     const t = climbing ? travel.current - 1 : travel.current;
@@ -219,12 +218,17 @@ function CinematicCamera({ phase, movement, onPhaseChange, onReachedWindow }: {
   return null;
 }
 
-function ExteriorScene({ phase, movement, onPhaseChange, onReachedWindow }: {
+function ExteriorScene({ phase, movement, onPhaseChange, onReachedWindow, onEntered, onDoorClosed, onShattered }: {
   phase: IntroPhase;
   movement: React.RefObject<number>;
   onPhaseChange: (phase: IntroPhase) => void;
   onReachedWindow: () => void;
+  onEntered: () => void;
+  onDoorClosed: () => void;
+  onShattered: () => void;
 }) {
+  const entry = useRef(0);
+  const doorClosing = phase === 'closing-door' || phase === 'dialogue' || phase === 'shattering';
   return <Canvas shadows dpr={[1, 1.5]} camera={{ position: [0.8, 1.7, 34], fov: 68, near: 0.1, far: 100 }}>
     <color attach="background" args={['#b9b4c4']} />
     <fog attach="fog" args={['#b9b4c4', 48, 90]} />
@@ -234,12 +238,19 @@ function ExteriorScene({ phase, movement, onPhaseChange, onReachedWindow }: {
     <mesh position={[0, -0.52, 0]} rotation={[-Math.PI / 2, 0, 0]} receiveShadow>
       <circleGeometry args={[44, 64]} /><meshStandardMaterial color="#697c6d" side={DoubleSide} roughness={1} />
     </mesh>
-    <TowerModel phase={phase} />
-    <CinematicCamera phase={phase} movement={movement} onPhaseChange={onPhaseChange} onReachedWindow={onReachedWindow} />
+    <TowerModel />
+    <TowerEntrance closing={doorClosing} onClosed={onDoorClosed} />
+    <RapunzelAtWindow entry={entry} greeting={phase === 'at-window'} speaking={phase === 'dialogue'}
+      shattering={phase === 'shattering'} onShattered={onShattered} />
+    <CinematicCamera phase={phase} movement={movement} entry={entry}
+      onPhaseChange={onPhaseChange} onReachedWindow={onReachedWindow} onEntered={onEntered} />
   </Canvas>;
 }
 
-export function TowerIntro({ onComplete }: { onComplete: () => void }) {
+export function TowerIntro({ onComplete, onDissolved }: {
+  onComplete: () => void;
+  onDissolved: () => void;
+}) {
   const [phase, setPhase] = useState<IntroPhase>('arrival');
   const [line, setLine] = useState(0);
   const movement = useRef(0);
@@ -278,44 +289,62 @@ export function TowerIntro({ onComplete }: { onComplete: () => void }) {
     updateMovement();
   };
   const releasePointer = () => { pointerDirection.current = 0; updateMovement(); };
+  const stepInside = useCallback(() => {
+    setPhase(current => current === 'at-window' ? 'entering' : current);
+  }, []);
+  useEffect(() => {
+    if (phase !== 'at-window') return;
+    const onStep = (event: KeyboardEvent) => {
+      if (event.repeat || (event.key !== 'ArrowUp' && event.key.toLowerCase() !== 'w')) return;
+      event.preventDefault();
+      stepInside();
+    };
+    window.addEventListener('keydown', onStep);
+    return () => window.removeEventListener('keydown', onStep);
+  }, [phase, stepInside]);
   const nextLine = useCallback(() => {
     if (line < dialogue.length - 1) setLine(current => current + 1);
-    else setPhase('dissolving');
+    else setPhase('shattering');
   }, [line]);
   useEffect(() => {
     if (phase !== 'dialogue') return;
     const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key !== 'Enter' && event.key !== ' ') return;
+      if (event.repeat || (event.key !== 'Enter' && event.key !== ' ')) return;
       event.preventDefault();
       nextLine();
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [nextLine, phase]);
-  useEffect(() => {
-    if (phase !== 'dissolving') return;
-    const timeout = window.setTimeout(onComplete, 1900);
-    return () => window.clearTimeout(timeout);
-  }, [onComplete, phase]);
+  const approachingDoor = phase === 'arrival' || phase === 'approaching' || phase === 'at-base' || phase === 'climbing';
   return <div className={`tower-intro tower-intro--${phase}`}>
-    <div className="intro-scene"><ExteriorScene phase={phase} movement={movement} onPhaseChange={setPhase} onReachedWindow={() => setPhase('dialogue')} /></div>
+    <div className="intro-scene"><ExteriorScene phase={phase} movement={movement} onPhaseChange={setPhase}
+      onReachedWindow={() => setPhase('at-window')} onEntered={() => setPhase('closing-door')}
+      onDoorClosed={() => setPhase('dialogue')} onShattered={onDissolved} /></div>
     <div className="intro-vignette" aria-hidden="true" />
-    {(phase === 'dialogue' || phase === 'dissolving') && <div className={`intro-window-ghost ${phase === 'dissolving' ? 'is-dissolving' : ''}`} aria-hidden="true"><img src="/rapunzel-portrait.svg" alt="" /></div>}
-    <div className="intro-heading"><span>Rapunzel’s Clock Tower</span><small>{phase === 'arrival' || phase === 'approaching' ? 'The tower at dusk' : 'A voice in the window'}</small></div>
+    <div className="intro-heading"><span>Rapunzel’s Clock Tower</span>{(phase === 'arrival' || phase === 'approaching') && <small>The tower at dusk</small>}</div>
     <button className="intro-skip" onClick={onComplete}>Skip introduction</button>
-    {phase !== 'dialogue' && phase !== 'dissolving' && <div className="intro-controls">
-      <p>{phase === 'arrival' ? 'Rapunzel’s long black braid hangs from the tower. Walk toward it.' : phase === 'approaching' ? 'Keep walking toward the braid.' : phase === 'at-base' ? 'You reached her braid. Climb to the window.' : 'Climb up her braid to reach the window.'}</p>
+    {approachingDoor && <div className="intro-controls">
+      <p>{phase === 'arrival' ? 'Rapunzel’s long brown braid hangs from the tower. Walk toward it.' : phase === 'approaching' ? 'Keep walking toward the braid.' : phase === 'at-base' ? 'You reached her braid. Climb to the open door.' : 'Climb up her braid to reach the open door.'}</p>
       <div className="intro-controls__buttons">
         <button onPointerDown={holdPointer(1)} onPointerUp={releasePointer} onPointerCancel={releasePointer}>↑ <span>Hold to move / climb</span></button>
         <button onPointerDown={holdPointer(-1)} onPointerUp={releasePointer} onPointerCancel={releasePointer}>↓ <span>Hold to back up / descend</span></button>
       </div>
       <small>Keyboard: ↑ / W forward · ↓ / S back</small>
     </div>}
-    {(phase === 'dialogue' || phase === 'dissolving') && <section className="ghost-dialogue" aria-label="Rapunzel speaks">
-      <div className="ghost-dialogue__name">RAPUNZEL</div>
-      <div className={`ghost-dialogue__portrait ${phase === 'dissolving' ? 'is-dissolving' : ''}`}><img src="/rapunzel-pfp.png" alt="Rapunzel with long dark hair in an ornate painted portrait" /></div>
-      <p aria-live="polite">{phase === 'dissolving' ? '…' : dialogue[line]}</p>
-      {phase === 'dialogue' && <button className="ghost-dialogue__next" onClick={nextLine} aria-label="Continue Rapunzel’s dialogue"><span aria-hidden="true">➜</span><small>{line + 1} / {dialogue.length}</small></button>}
+    {phase === 'at-window' && <div className="intro-controls intro-talk">
+      <button className="primary" autoFocus onClick={stepInside}>Step inside</button>
+      <small>Press ↑ or W to step through the oak door.</small>
+    </div>}
+    {phase === 'dialogue' && <section className="conversation-card" aria-label="Rapunzel speaks">
+      <h2>Rapunzel</h2>
+      <p aria-live="polite">{dialogue[line]}</p>
+      <div className="conversation-actions">
+        <span>Line {line + 1} of {dialogue.length}</span>
+        <button className="primary" type="button" autoFocus onClick={nextLine}>
+          Continue
+        </button>
+      </div>
     </section>}
   </div>;
 }

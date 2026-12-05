@@ -1,6 +1,8 @@
 import type { ReactNode } from 'react';
 import { CatmullRomCurve3, DoubleSide, Vector3 } from 'three';
 
+import { CHAIR_X, CHAIR_Z } from './movement';
+
 const WOOD = '#4b3029';
 const WOOD_LIGHT = '#754b39';
 const TERRACOTTA = '#af684e';
@@ -130,11 +132,11 @@ function Furnishings({ lockbox }: { lockbox?: ReactNode }) {
     <PottedPlant position={[-3.3, 0, -3.4]} scale={0.75} />
     <PottedPlant position={[2.55, 2.98, -3.95]} scale={0.7} />
     <PottedPlant position={[-2.55, 2.98, -3.95]} scale={0.6} />
-    <mesh position={[-1.65, 0.5, 1.2]} rotation={[0, 0.35, 0]}><boxGeometry args={[0.55, 0.12, 0.56]} /><meshStandardMaterial color={WOOD_LIGHT} /></mesh>
-    <mesh position={[-1.65, 0.91, 1.5]} rotation={[0, 0.35, 0]}><boxGeometry args={[0.55, 0.78, 0.1]} /><meshStandardMaterial color={WOOD} /></mesh>
-    <mesh position={[-1.65, 0.27, 1.2]}><boxGeometry args={[0.42, 0.48, 0.42]} /><meshStandardMaterial color={WOOD} /></mesh>
-    <mesh position={[0.32, 0.91, 0.15]} rotation={[0, 0.3, 0]}><boxGeometry args={[0.27, 0.035, 0.34]} /><meshStandardMaterial color="#e6d5ae" /></mesh>
-    <mesh position={[-0.27, 0.92, -0.12]}><cylinderGeometry args={[0.12, 0.17, 0.13, 10]} /><meshStandardMaterial color="#c5a168" /></mesh>
+    <group position={[CHAIR_X, 0, CHAIR_Z]} rotation={[0, 0.35, 0]}>
+      <mesh position={[0, 0.5, 0]}><boxGeometry args={[0.55, 0.12, 0.56]} /><meshStandardMaterial color={WOOD_LIGHT} /></mesh>
+      <mesh position={[0, 0.91, 0.27]}><boxGeometry args={[0.55, 0.78, 0.1]} /><meshStandardMaterial color={WOOD} /></mesh>
+      <mesh position={[0, 0.27, 0]}><boxGeometry args={[0.42, 0.48, 0.42]} /><meshStandardMaterial color={WOOD} /></mesh>
+    </group>
   </group>;
 }
 

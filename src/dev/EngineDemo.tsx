@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { GameOutcome } from '../components/game/GameOutcome';
 import { useGame } from '../game/useGame';
 import { TowerScene } from './TowerScene';
+import type { RoomTurn } from './TowerScene';
 import { TowerIntro } from './TowerIntro';
 
 const formatTime = (seconds: number) => `${String(Math.floor(seconds / 60)).padStart(2, '0')}:${String(seconds % 60).padStart(2, '0')}`;
@@ -12,6 +13,7 @@ const activityEvents = ['keydown', 'pointerdown', 'pointermove', 'mousemove', 'w
 export function EngineDemo() {
   const { room, state, remainingSeconds, availableHotspotIds, actions } = useGame();
   const [introComplete, setIntroComplete] = useState(false);
+  const [roomTurn, setRoomTurn] = useState<RoomTurn>();
   const [answer, setAnswer] = useState('');
   const [locked, setLocked] = useState(false);
   const [dragLook, setDragLook] = useState(false);
@@ -24,6 +26,11 @@ export function EngineDemo() {
   const active = room.hotspots.find(h => h.id === state.activeHotspotId);
   const activePuzzle = room.puzzles.find(p => p.id === active?.puzzleId);
   const activeClue = room.clues.find(c => c.id === active?.clueId);
+  const collectedClues = room.clues.filter(clue => state.collectedClueIds.includes(clue.id));
+  const references = collectedClues.filter(clue => active?.referenceClueIds?.includes(clue.id));
+  const journalReferences = room.hotspots.flatMap(hotspot => hotspot.referenceClueIds ?? []);
+  const pinnedClues = collectedClues.filter(clue => journalReferences.includes(clue.id));
+  const otherClues = collectedClues.filter(clue => !journalReferences.includes(clue.id));
   const selectedItem = room.items.find(item => item.id === state.selectedItemId);
   const needsKey = Boolean(active?.requiredItemId && !state.unlockedHotspotIds.includes(active.id));
   const puzzleSolved = Boolean(activePuzzle && state.solvedPuzzleIds.includes(activePuzzle.id));
@@ -155,15 +162,42 @@ export function EngineDemo() {
   }, [state.sessionId, active?.id, acceptsAnswer, inactive]);
 
   const finishIntro = useCallback(() => setIntroComplete(true), []);
-  if (state.status === 'idle' && !introComplete) return <TowerIntro onComplete={finishIntro} />;
+  const showDoor = useCallback(() => {
+    setRoomTurn('waiting');
+    setIntroComplete(true);
+  }, []);
+  const turnAround = useCallback((direction: 'left' | 'right') => {
+    setRoomTurn(current => current === 'waiting' ? direction : current);
+  }, []);
+  const finishTurn = useCallback(() => setRoomTurn('done'), []);
+
+  useEffect(() => {
+    if (roomTurn !== 'waiting') return;
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return;
+      event.preventDefault();
+      turnAround(event.key === 'ArrowLeft' ? 'left' : 'right');
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [roomTurn, turnAround]);
+
+  const startAdventure = () => {
+    actions.startGame();
+    requestLook();
+  };
+
+  if (state.status === 'idle' && !introComplete) {
+    return <TowerIntro onComplete={finishIntro} onDissolved={showDoor} />;
+  }
 
   return <div className="game-app">
-    <div className="scene-host" ref={canvasHost} aria-label="First-person tower room"><TowerScene dragLook={dragLook} onLookAt={setLookedAtId} onInspect={inspect} /></div>
+    <div className="scene-host" ref={canvasHost} aria-label="First-person tower room"><TowerScene dragLook={dragLook} roomTurn={roomTurn} onRoomRevealed={finishTurn} onLookAt={setLookedAtId} onInspect={inspect} /></div>
     <header className="game-hud">
       <div><span className="eyebrow">A fairy-tale escape room</span><h1>{room.title}</h1></div>
-      <div className="hud-status"><span>{state.solvedPuzzleIds.length} / {room.puzzles.length} puzzles</span>
+      {(roomTurn === undefined || state.status !== 'idle') && <div className="hud-status"><span>{state.solvedPuzzleIds.length} / {room.puzzles.length} puzzles</span>
         <div className="timer" role="timer" aria-label={`Time remaining: ${formatTime(remainingSeconds)}`}><small>Time remaining</small><strong>{formatTime(remainingSeconds)}</strong></div>
-      </div>
+      </div>}
     </header>
 
     {playing && locked && !active && !inactive && <div className="reticle-layer" aria-hidden="true">
@@ -184,10 +218,19 @@ export function EngineDemo() {
       </section>
     </div>}
 
-    {state.status === 'idle' && <div className="welcome-overlay"><div className="welcome-card">
+    {state.status === 'idle' && roomTurn === 'waiting' && <div className="room-reveal intro-controls">
+      <p>Press ← or → to look behind you.</p>
+      <button className="primary" autoFocus onClick={() => turnAround('left')}>Turn around</button>
+    </div>}
+
+    {state.status === 'idle' && roomTurn === 'done' && <div className="room-reveal intro-controls">
+      <button className="primary" autoFocus onClick={startAdventure}>Start the adventure</button>
+    </div>}
+
+    {state.status === 'idle' && roomTurn === undefined && <div className="welcome-overlay"><div className="welcome-card">
       <span className="tower-mark" aria-hidden="true">♜</span><h2>Explore the tower</h2><p>{room.introduction}</p>
       <p className="control-help">WASD or arrow keys to walk. Mouse to look. Aim and click to inspect. Esc releases the mouse.</p>
-      <button className="primary" onClick={() => { actions.startGame(); requestLook(); }}>Start the adventure</button>
+      <button className="primary" onClick={startAdventure}>Start the adventure</button>
     </div></div>}
 
     {active && playing && <section className="inspection-panel" inert={inactive} aria-labelledby="inspection-title">
@@ -195,6 +238,10 @@ export function EngineDemo() {
         <button className="quiet" onClick={closeInspection}>Close</button></div>
       <p>{(!needsKey && active.unlockedDescription) || active.description}</p>
       {activeClue && <blockquote>{activeClue.text}</blockquote>}
+      {references.map(clue => <blockquote className="clue-reference" id={`reference-${clue.id}`} key={clue.id}>
+        <strong>{clue.title}</strong>
+        <p>{clue.text}</p>
+      </blockquote>)}
       {hiddenItem && (state.collectedItemIds.includes(hiddenItem.itemId)
         ? <p>{hiddenItem.foundMessage}</p>
         : <button className="primary" onClick={actions.inspectCloser}>{hiddenItem.actionLabel}</button>)}
@@ -205,7 +252,8 @@ export function EngineDemo() {
         {activePuzzle.prompt && <p className="puzzle-prompt">{activePuzzle.prompt}</p>}
         <form onSubmit={event => { event.preventDefault(); actions.submitAnswer(activePuzzle.id, answer); }}>
           <label htmlFor="puzzle-answer">{activePuzzle.answerKind === 'code' ? 'Code' : 'Your answer'}</label>
-          <div className="answer-row"><input ref={answerInput} id="puzzle-answer" value={answer} onChange={event => setAnswer(event.target.value)} autoComplete="off" />
+          <div className="answer-row"><input ref={answerInput} id="puzzle-answer"
+            aria-describedby={references.length ? references.map(clue => `reference-${clue.id}`).join(' ') : undefined} value={answer} onChange={event => setAnswer(event.target.value)} autoComplete="off" />
             <button className="primary" type="submit">Submit</button></div>
           {activePuzzle.answerKind === 'code' && <div className="keypad" role="group" aria-label="Code keypad">
             {'1234567890'.split('').map(digit => <button key={digit} type="button" onClick={() => setAnswer(value => value + digit)}>{digit}</button>)}
@@ -229,6 +277,13 @@ export function EngineDemo() {
     </section>}
 
     {playing && <aside className="game-journal" inert={inactive}>
+      {pinnedClues.length > 0 && <section className="journal-pinned" aria-labelledby="pinned-clues">
+        <h2 id="pinned-clues">Pinned clues</h2>
+        {pinnedClues.map(clue => <div className="clue-reference" key={clue.id}>
+          <strong>{clue.title}</strong>
+          <p>{clue.text}</p>
+        </div>)}
+      </section>}
       <section><span className="eyebrow">Collected</span><h2>Inventory</h2>
         {state.collectedItemIds.length ? <ul>{room.items.filter(item => state.collectedItemIds.includes(item.id)).map(item =>
           <li key={item.id}><button className="inventory-item" type="button" aria-pressed={state.selectedItemId === item.id}
@@ -236,7 +291,8 @@ export function EngineDemo() {
         )}</ul> : <p className="empty">Your pockets are empty.</p>}
       </section>
       <section><span className="eyebrow">Remember</span><h2>Clues</h2>
-        {state.collectedClueIds.length ? <ul>{state.collectedClueIds.map(id => { const clue = room.clues.find(c => c.id === id); return clue && <li key={id}><strong>{clue.title}</strong><span>{clue.text}</span></li>; })}</ul> : <p className="empty">The room has secrets to share.</p>}
+        {otherClues.length ? <ul>{otherClues.map(clue => <li key={clue.id}><strong>{clue.title}</strong><span>{clue.text}</span></li>)}</ul>
+          : <p className="empty">No other clues collected yet.</p>}
       </section>
       {nextObject && <section className="next-object"><h2>Next to inspect</h2>
         <p>{nextObject.title}</p>

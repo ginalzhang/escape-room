@@ -45,6 +45,7 @@ export interface HotspotDefinition {
   description: string;
   kind: 'clue' | 'object' | 'puzzle' | 'exit';
   clueId?: string;
+  referenceClueIds?: string[];
   puzzleId?: string;
   requires?: Requirement;
   requiredItemId?: string;
