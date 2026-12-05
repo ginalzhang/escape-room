@@ -8,6 +8,8 @@ The engine is a pure TypeScript state machine in `src/game/engine.ts`. The UI sh
 
 From the project directory, run `npm install` once, then `npm run dev`. Open the local URL Vite prints (usually `http://localhost:5173/`). `npm test`, `npm run typecheck`, and `npm run build` run the checks. Refresh starts a new idle session.
 
+On initial load, `src/dev/TowerIntro.tsx` shows the exterior tower before the escape room. The player clicks **Approach the tower**, then **Climb the spectral hair**, then advances five Rapunzel dialogue pages by click, Enter, or Space. Her blue ghost fades, and the playable room appears. **Skip introduction** enters the room immediately. The ten-minute timer begins only when the intro finishes or is skipped. Play Again restarts the room without replaying the intro. The portrait and window apparition use `public/rapunzel-portrait.png` (with editable SVG source beside it); exterior geometry is authored in Three.js from the supplied tower image rather than imported as a model file.
+
 ## Public contract
 
 `useGame()` returns `{ room, state, remainingSeconds, elapsedSeconds, availableHotspotIds, actions }`. `remainingSeconds` and `elapsedSeconds` are whole seconds. All action methods return `void`; read `state.feedback` after dispatch. `state.status` is `'idle' | 'playing' | 'won' | 'lost'`. Timestamps `startedAt`, `deadlineAt`, and `endedAt` are epoch milliseconds or `null`. `sessionId` increments on Start and Restart; use it to reset the camera and prop visuals. Progress is in `collectedClueIds`, `collectedItemIds`, `solvedPuzzleIds`, and `revealedHintIds` (all string arrays). `activeHotspotId` is the current inspection. `feedback` is `{ kind: 'info' | 'success' | 'error', message, hotspotId?, puzzleId? } | null`.
