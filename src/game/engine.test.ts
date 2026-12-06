@@ -83,7 +83,7 @@ describe('game engine', () => {
     expect(wrongKey.selectedItemId).toBe('brass-drawer-key');
   });
 
-  it('plays the entire chain and only wins with the powered door and final code', () => {
+  it('plays the entire chain and only enters the basement with the powered door and final code', () => {
     const drawer = unlockDrawer();
     expect(drawer.unlockedHotspotIds).toEqual(['desk-drawer']);
     expect(getAvailableHotspotIds(room, drawer)).not.toContain('vintage-typewriter');
@@ -103,7 +103,15 @@ describe('game engine', () => {
     expect(poweredDoor.unlockedHotspotIds).toContain('tower-door');
     expect(submit(poweredDoor, 'door-code', '314').status).toBe('playing');
     expect(apply(poweredDoor, { type: 'ATTEMPT_ESCAPE' }).status).toBe('playing');
-    const won = apply(poweredDoor, { type: 'SUBMIT_ANSWER', puzzleId: 'door-code', answer: '3146' }, t0 + 20_000);
+    const basement = apply(poweredDoor, { type: 'SUBMIT_ANSWER', puzzleId: 'door-code', answer: '3146' }, t0 + 20_000);
+    expect(basement.status).toBe('boss');
+    expect(basement.encounter?.phase).toBe('shield');
+    expect(basement.deadlineAt).toBe(poweredDoor.deadlineAt);
+    expect(basement.solvedPuzzleIds).toEqual(['clock-code', 'lockbox-code', 'typewriter-word', 'door-code']);
+    expect(getElapsedSeconds(basement, t0 + 21_000)).toBe(21);
+    // Other rooms can still finish at their door without a final encounter.
+    const won = transition({ ...room, finalEncounter: undefined }, poweredDoor,
+      { type: 'SUBMIT_ANSWER', puzzleId: 'door-code', answer: '3146' }, t0 + 20_000);
     expect(won.status).toBe('won');
     expect(getElapsedSeconds(won, t0 + 300_000)).toBe(20);
   });

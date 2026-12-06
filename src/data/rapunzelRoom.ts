@@ -1,6 +1,7 @@
 import type { RoomDefinition } from '../game/types';
 
 export const towerCalendar = { month: 'JANUARY', days: 31, clueDay: 4 };
+export const towerCellarEntrance = { hotspotId: 'cellar-rug', x: 0, z: 3.65 };
 
 export const rapunzelRoom: RoomDefinition = {
   id: 'rapunzels-clock-tower', title: "Rapunzel's Clock Tower",
@@ -44,7 +45,7 @@ export const rapunzelRoom: RoomDefinition = {
       id: 'door-code', title: 'Heavy Oak Door', answerKind: 'code', acceptedAnswers: ['3146'],
       prompt: 'The keypad lights up. Enter the four digits from the typewriter’s formula.',
       hint: { id: 'door-hint', text: 'Use the key from the typewriter to power the keypad. Add the length of the decoded word to the lockbox sequence.' },
-      successMessage: 'The keypad accepts the code and the door swings open.',
+      successMessage: 'The keypad accepts the code. The door opens a crack — then the rug beside it begins to slip.',
     },
   ],
   hotspots: [
@@ -84,6 +85,12 @@ export const rapunzelRoom: RoomDefinition = {
       lockedDescription: 'The platen is locked. Follow the current clue first.',
     },
     {
+      id: 'cellar-rug', title: 'Faded Sunflower Rug', kind: 'object',
+      description: 'A purple rug lies just inside the oak door. Its golden sunflower hides a raised seam in the floor. For now, it stays put.',
+      requires: { solvedPuzzleIds: ['typewriter-word'] },
+      lockedDescription: 'Follow the clues to the heavy oak door first.',
+    },
+    {
       id: 'tower-door', title: 'Heavy Oak Door', kind: 'exit', puzzleId: 'door-code',
       referenceClueIds: ['exit-formula'],
       description: 'The keypad is dark. A heavy keyhole sits beside it.',
@@ -94,7 +101,55 @@ export const rapunzelRoom: RoomDefinition = {
     },
   ],
   exitRequirements: { solvedPuzzleIds: ['clock-code', 'lockbox-code', 'typewriter-word'], itemIds: ['oak-door-key'] },
-  winMessage: 'The oak door opens. Rapunzel steps into the morning light before the final chime!',
+  finalEncounter: {
+    title: 'Rat Gothel',
+    kicker: 'THE FINAL CHIME',
+    introduction: 'The hidden basement yawns beneath the tower. Rat Gothel waits among the roots and broken stone!',
+    basementReveal: [
+      'The password works. The oak door opens a crack. You’re almost out…',
+      'The rug slips aside! A hidden basement hatch opens beneath its golden sunflower.',
+      'The floor gives way. Down you go — straight into Rat Gothel’s basement!',
+    ],
+    controls: 'Player 1: WASD to move, F to coat. Player 2: arrow keys to move, Enter or / to spark. Coat first, then spark.',
+    phaseNames: ['Swarm shield', 'The scurrying storm', 'The chandelier'],
+    phaseMessages: ['Break her guard. Together.', 'She’s on the move. Watch the floor!', 'The chain above her — that’s the way out!'],
+    targetIds: { shield: 'swarm', weakspot: 'heart', finisher: 'chain' },
+    targetNames: { swarm: 'Swarm shield', heart: 'Gothel’s heart', chain: 'Chandelier chain' },
+    maxPlayerHealth: 4,
+    shieldCycles: 3,
+    huntHits: 4,
+    coatingSeconds: 4,
+    exposureSeconds: 4,
+    guides: {
+      shield: 'Coat the rats first! Spark the swarm, then coat and spark her exposed heart. Her guard will return.',
+      exposed: 'Her heart is exposed! Coat it, then spark it before the rats return.',
+      hunt: 'Dodge her attack. She’ll tire — that’s your opening to coat and spark her heart!',
+      coated: 'Now spark it! The green coating won’t last forever.',
+      finisher: 'The chain above her — that’s the way out! Coat the chain, then spark it together.',
+      falling: 'The chandelier falls! Stand back!',
+      complete: 'The hidden exit is open. We’re free!',
+      outOfRange: 'Move closer to the glowing target. Your tools will aim for you.',
+    },
+    attackNames: { wave: 'Rat rush', scissors: 'Closing scissors', book: 'Flying books' },
+    attackGuides: { wave: 'Move out of the striped lanes.', scissors: 'Move toward the front or back wall. Clear the crossing!', book: 'Keep moving! Leave the marked circles.' },
+    defeatMessage: 'The basement swarm overwhelms your team. Rapunzel calls from above, but the hidden hatch closes. Try again together.',
+    ui: {
+      playerNames: ['Player 1', 'Player 2'], playerRoles: ['Sprayer', 'Spark'],
+      movementKeys: ['W A S D', '↑ ← ↓ →'], actionKeys: ['F', 'Enter /'],
+      guideName: 'Rapunzel', readyTitle: 'It takes both of you.',
+      readyText: 'Green coating makes a target vulnerable. A spark detonates it. Hold your action key to fire; your tools aim at the glowing target. Dodge with your movement keys. If either player runs out of hearts, the team loses.',
+      readyButton: 'We’re ready', pauseTitle: 'A breath between battles',
+      pauseText: 'Take your time. Combat and the tower clock are both paused.', pauseButton: 'Pause', resumeButton: 'Resume fight',
+      soundLabel: 'Sound effects', motionLabel: 'Camera shake', skipReveal: 'Skip reveal',
+      skipFight: 'I’m stuck, let me out', assistedLabel: 'You took the story shortcut. Your adventure still gets its happy ending.',
+      healthLossTitle: 'The basement swarm', timeLossTitle: 'The final chime',
+      winTitle: 'The tower opens!', winReport: 'Two friends. One final spark.',
+      controlsHint: 'Hold to fire · auto-aim · Esc to pause',
+      shieldLabel: 'SHIELDED', exposedLabel: 'HEART EXPOSED', coatedLabel: 'COATED · SPARK NOW', attackLabel: 'WATCH THE FLOOR', exitLabel: 'EXIT OPEN',
+      reportLabels: ['Time in the tower', 'Team detonations', 'Hearts remaining', 'Puzzles solved'],
+    },
+  },
+  winMessage: 'The chandelier crashes through the basement. Rat Gothel vanishes, the hidden exit bursts open, and Rapunzel steps into the morning light!',
   loseMessage: 'The final chime sounds. The tower door stays sealed, and Rapunzel’s voice fades from the window. The story can begin again.',
 };
 

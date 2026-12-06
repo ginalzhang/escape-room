@@ -1,4 +1,6 @@
-export type GameStatus = 'idle' | 'playing' | 'won' | 'lost';
+import type { CombatInput, EncounterDefinition, EncounterState } from './encounterTypes';
+
+export type GameStatus = 'idle' | 'playing' | 'boss' | 'won' | 'lost';
 export type FeedbackKind = 'info' | 'success' | 'error';
 export type AnswerKind = 'text' | 'code';
 
@@ -66,6 +68,7 @@ export interface RoomDefinition {
   puzzles: PuzzleDefinition[];
   hotspots: HotspotDefinition[];
   exitRequirements: Requirement;
+  finalEncounter?: EncounterDefinition;
   winMessage: string;
   loseMessage: string;
 }
@@ -86,6 +89,8 @@ export interface GameState {
   pausedAt: number | null;
   totalPausedMs: number;
   endedAt: number | null;
+  lossReason: 'time' | 'health' | null;
+  encounter: EncounterState | null;
   collectedClueIds: string[];
   collectedItemIds: string[];
   solvedPuzzleIds: string[];
@@ -110,7 +115,11 @@ export type GameEvent =
   | { type: 'REQUEST_HOTSPOT_HINT'; hotspotId: string }
   | { type: 'SUBMIT_ANSWER'; puzzleId: string; answer: string }
   | { type: 'REQUEST_HINT'; puzzleId: string }
-  | { type: 'ATTEMPT_ESCAPE' };
+  | { type: 'ATTEMPT_ESCAPE' }
+  | { type: 'BEGIN_ENCOUNTER' }
+  | { type: 'SKIP_ENCOUNTER' }
+  | { type: 'PAUSE_ENCOUNTER'; paused: boolean }
+  | { type: 'STEP_ENCOUNTER'; input: CombatInput; delta: number };
 
 export interface GameActions {
   startGame(): void;
@@ -126,6 +135,10 @@ export interface GameActions {
   submitAnswer(puzzleId: string, answer: string): void;
   requestHint(puzzleId: string): void;
   attemptEscape(): void;
+  beginEncounter(): void;
+  pauseEncounter(paused: boolean): void;
+  stepEncounter(input: CombatInput, delta: number): void;
+  skipEncounter(): void;
 }
 
 export interface GameContextValue {
