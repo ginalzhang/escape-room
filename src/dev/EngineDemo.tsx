@@ -26,6 +26,8 @@ export function EngineDemo() {
   const [inactive, setInactive] = useState(false);
   const [preferDrag, setPreferDrag] = useState(false);
   const lockPending = useRef(false);
+  const wasLocked = useRef(false);
+  const suppressUnlockPause = useRef(false);
   const [lookedAtId, setLookedAtId] = useState<string | null>(null);
   const [menuPanel, setMenuPanel] = useState<'hints' | 'settings' | 'leave' | null>(null);
   const [showControls, setShowControls] = useState(true);
@@ -87,7 +89,10 @@ export function EngineDemo() {
   const stopLook = useCallback(() => {
     lockPending.current = false;
     setDragLook(false);
-    if (document.pointerLockElement) document.exitPointerLock();
+    if (document.pointerLockElement) {
+      suppressUnlockPause.current = true;
+      document.exitPointerLock();
+    }
   }, []);
 
   const inspect = useCallback((id: string) => actions.interact(id), [actions]);
@@ -109,7 +114,7 @@ export function EngineDemo() {
   };
 
   useEffect(() => {
-    if (!playing || inactive) return;
+    if (!playing || inactive || state.pausedAt !== null) return;
     let lastActivity = Date.now();
     const recordActivity = () => { lastActivity = Date.now(); };
     let check = window.setTimeout(checkInactivity, INACTIVITY_MS);
@@ -129,12 +134,15 @@ export function EngineDemo() {
       window.clearTimeout(check);
       for (const event of activityEvents) window.removeEventListener(event, recordActivity);
     };
-  }, [playing, inactive, state.sessionId, stopLook]);
+  }, [playing, inactive, state.pausedAt, state.sessionId, stopLook]);
 
   useEffect(() => {
     const updateLock = () => {
       const canvas = canvasHost.current?.querySelector('canvas');
       const captured = Boolean(canvas && document.pointerLockElement === canvas);
+      if (!captured && wasLocked.current && !suppressUnlockPause.current) actions.pauseGame();
+      wasLocked.current = captured;
+      suppressUnlockPause.current = false;
       setLocked(captured);
       if (captured) {
         lockPending.current = false;
@@ -145,7 +153,11 @@ export function EngineDemo() {
     };
     const onLockError = () => { if (lockPending.current) startDragLook(); };
     const stopWhenHidden = () => { if (document.hidden) stopLook(); };
-    const onKey = (event: KeyboardEvent) => { if (event.key === 'Escape' && dragLook) stopLook(); };
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key !== 'Escape' || !playing || active || inactive || (!dragLook && !locked)) return;
+      actions.pauseGame();
+      stopLook();
+    };
     document.addEventListener('pointerlockchange', updateLock);
     document.addEventListener('pointerlockerror', onLockError);
     window.addEventListener('keydown', onKey);
@@ -158,7 +170,7 @@ export function EngineDemo() {
       window.removeEventListener('blur', stopLook);
       document.removeEventListener('visibilitychange', stopWhenHidden);
     };
-  }, [dragLook, startDragLook, stopLook]);
+  }, [actions, active, dragLook, inactive, locked, playing, startDragLook, stopLook]);
 
   useEffect(() => {
     if (!playing || active) stopLook();
@@ -245,7 +257,7 @@ export function EngineDemo() {
 
     {playing && !active && !inactive && !locked && !dragLook && <div className="pause-area">
       <nav className="signpost" aria-label="Pause menu"><span className="signpost-nail" aria-hidden="true" />
-        <button className="sign-plank sign-plank--main" aria-label="Resume exploring" onClick={() => { setMenuPanel(null); requestLook(); }}><KeyIcon /> Resume</button>
+        <button className="sign-plank sign-plank--main" aria-label="Resume exploring" onClick={() => { setMenuPanel(null); actions.resumeGame(); requestLook(); }}><KeyIcon /> Resume</button>
         <button className="sign-plank" onClick={() => setMenuPanel(menuPanel === 'hints' ? null : 'hints')}>Hints</button>
         <button className="sign-plank" onClick={() => setMenuPanel(menuPanel === 'settings' ? null : 'settings')}>Settings</button>
         <button className="sign-plank" onClick={() => setMenuPanel(menuPanel === 'leave' ? null : 'leave')}>Leave tower</button>

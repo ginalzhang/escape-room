@@ -16,7 +16,7 @@ export function GameProvider({ room, children }: { room: RoomDefinition; childre
   }, [room]);
 
   useEffect(() => {
-    if (state.status !== 'playing') return;
+    if (state.status !== 'playing' || state.pausedAt !== null) return;
     const reconcile = () => dispatch({ type: 'TICK' });
     const onVisibilityChange = () => { if (document.visibilityState === 'visible') reconcile(); };
     const timer = window.setInterval(reconcile, 250);
@@ -25,11 +25,13 @@ export function GameProvider({ room, children }: { room: RoomDefinition; childre
       window.clearInterval(timer);
       document.removeEventListener('visibilitychange', onVisibilityChange);
     };
-  }, [state.status, dispatch]);
+  }, [state.status, state.pausedAt, dispatch]);
 
   const actions = useMemo<GameActions>(() => ({
     startGame: () => dispatch({ type: 'START' }),
     restartGame: () => dispatch({ type: 'RESTART' }),
+    pauseGame: () => dispatch({ type: 'PAUSE' }),
+    resumeGame: () => dispatch({ type: 'RESUME' }),
     interact: hotspotId => dispatch({ type: 'INTERACT', hotspotId }),
     closeInspection: () => dispatch({ type: 'CLOSE_INSPECTION' }),
     inspectCloser: () => dispatch({ type: 'INSPECT_CLOSER' }),
