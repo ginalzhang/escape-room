@@ -4,6 +4,7 @@ import { useGame } from '../game/useGame';
 import { TowerScene } from './TowerScene';
 import type { RoomTurn } from './TowerScene';
 import { TowerIntro } from './TowerIntro';
+import { TowerEnding } from './ending/TowerEnding';
 
 const formatTime = (seconds: number) => `${String(Math.floor(seconds / 60)).padStart(2, '0')}:${String(seconds % 60).padStart(2, '0')}`;
 
@@ -17,8 +18,9 @@ const INACTIVITY_MS = 3 * 60 * 1000;
 const activityEvents = ['keydown', 'pointerdown', 'pointermove', 'mousemove', 'wheel'] as const;
 
 export function EngineDemo() {
-  const { room, state, remainingSeconds, availableHotspotIds, actions } = useGame();
+  const { room, state, remainingSeconds, elapsedSeconds, availableHotspotIds, actions } = useGame();
   const [introComplete, setIntroComplete] = useState(false);
+  const [previewEnding, setPreviewEnding] = useState(() => import.meta.env.DEV && new URLSearchParams(window.location.search).get('previewEnding') === '1');
   const [roomTurn, setRoomTurn] = useState<RoomTurn>();
   const [answer, setAnswer] = useState('');
   const [locked, setLocked] = useState(false);
@@ -103,6 +105,8 @@ export function EngineDemo() {
   };
 
   const restart = () => {
+    setPreviewEnding(false);
+    setIntroComplete(true);
     setInactive(false);
     actions.restartGame();
     requestLook();
@@ -202,6 +206,8 @@ export function EngineDemo() {
     actions.startGame();
     requestLook();
   };
+
+  if (previewEnding) return <TowerEnding elapsedSeconds={0} onPlayAgain={restart} />;
 
   if (state.status === 'idle' && !introComplete) {
     return <TowerIntro onComplete={finishIntro} onDissolved={showDoor} />;
@@ -330,6 +336,6 @@ export function EngineDemo() {
     {playing && hintText && <aside className="hint-bubble" role="status"><button onClick={() => setHintText(null)} aria-label="Dismiss hint">×</button><strong>Little hint</strong><p>{hintText}</p></aside>}
     {playing && debugShortcuts && <aside className="debug-shortcuts" inert={inactive}><span>Development only</span>{availableHotspots.map(hotspot => <button className="debug-hotspot" key={hotspot.id} onClick={() => inspect(hotspot.id)}>{hotspot.title}</button>)}</aside>}
     {playing && state.feedback && state.feedback.message !== hintText && <p className={`game-feedback ${state.feedback.kind}`} role="status" aria-live="polite">{state.feedback.message}</p>}
-    <GameOutcome onPlayAgain={restart} />
+    <GameOutcome onPlayAgain={restart} winScreen={<TowerEnding elapsedSeconds={elapsedSeconds} onPlayAgain={restart} />} />
   </div>;
 }
