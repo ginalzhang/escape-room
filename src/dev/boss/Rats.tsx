@@ -2,9 +2,12 @@ import { memo, useEffect, useMemo, useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
 import { BufferGeometry, CatmullRomCurve3, Color, Float32BufferAttribute, InstancedMesh, Matrix4, Object3D, SphereGeometry, TubeGeometry, Vector3 } from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { hazardProgress, scissorAngle, waveX } from '../../game/encounterGeometry';
+import { hazardProgress, scissorAngle, SCISSOR_HALF_SPAN, waveX } from '../../game/encounterGeometry';
 import type { CombatRef } from './sceneTypes';
 import type { V3 } from './art';
+
+const RATS_PER_BLADE = Math.ceil(SCISSOR_HALF_SPAN * 2 / 0.95);
+const ATTACK_RAT_COUNT = Math.max(64, RATS_PER_BLADE * 2);
 
 /** An original sculpt, batched into one draw call for the entire swarm. */
 function ratGeometry() {
@@ -70,16 +73,16 @@ export const Rats = memo(function Rats({ combat }: { combat: CombatRef }) {
     for (const hazard of s.hazards) {
       const progress = hazardProgress(hazard, s.time);
       if (progress < 0 || progress > 1 || hazard.kind === 'book') continue;
-      const count = hazard.kind === 'wave' ? 14 : 36;
-      for (let i = 0; i < count && index < 64; i++) {
+      const count = hazard.kind === 'wave' ? 14 : RATS_PER_BLADE * 2;
+      for (let i = 0; i < count && index < ATTACK_RAT_COUNT; i++) {
         if (hazard.kind === 'wave') {
           dummy.position.set(waveX(hazard, s.time) + (i % 4 - 1.5) * 0.39, 0.08 + Math.abs(Math.sin(s.time * 23 + i)) * 0.1, hazard.at.z + (Math.floor(i / 4) - 1.2) * 0.32);
           dummy.rotation.set(0, hazard.direction * Math.PI / 2, 0);
         } else {
-          const side = i < 18 ? -1 : 1;
-          const x = (i % 18 - 8.5) * 0.95;
+          const side = i < RATS_PER_BLADE ? -1 : 1;
+          const x = ((i % RATS_PER_BLADE) / (RATS_PER_BLADE - 1) * 2 - 1) * SCISSOR_HALF_SPAN;
           const angle = scissorAngle(hazard, s.time) * side;
-          dummy.position.set(x * Math.cos(angle), 0.1 + Math.abs(Math.sin(s.time * 25 + i)) * 0.06, hazard.at.z + x * Math.sin(angle));
+          dummy.position.set(hazard.at.x + x * Math.cos(angle), 0.1 + Math.abs(Math.sin(s.time * 25 + i)) * 0.06, hazard.at.z + x * Math.sin(angle));
           dummy.rotation.set(0, Math.PI / 2 - angle, 0);
         }
         dummy.scale.setScalar(0.46);
@@ -88,11 +91,11 @@ export const Rats = memo(function Rats({ combat }: { combat: CombatRef }) {
       }
     }
     attackers.current.count = index;
-    for (; index < 64; index++) attackers.current.setMatrixAt(index, hidden);
+    for (; index < ATTACK_RAT_COUNT; index++) attackers.current.setMatrixAt(index, hidden);
     attackers.current.instanceMatrix.needsUpdate = true;
   });
   return <>
     <instancedMesh ref={swarm} args={[geometry, undefined, 32]} frustumCulled={false}><meshStandardMaterial vertexColors roughness={0.85} /></instancedMesh>
-    <instancedMesh ref={attackers} args={[geometry, undefined, 64]} frustumCulled={false}><meshStandardMaterial vertexColors roughness={0.85} /></instancedMesh>
+    <instancedMesh ref={attackers} args={[geometry, undefined, ATTACK_RAT_COUNT]} frustumCulled={false}><meshStandardMaterial vertexColors roughness={0.85} /></instancedMesh>
   </>;
 });

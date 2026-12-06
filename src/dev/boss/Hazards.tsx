@@ -1,7 +1,7 @@
 import { memo, useEffect, useMemo, useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
 import { DoubleSide, Group, Mesh, MeshBasicMaterial } from 'three';
-import { clamp, hazardProgress, scissorAngle } from '../../game/encounterGeometry';
+import { clamp, hazardProgress, scissorAngle, SCISSOR_HALF_SPAN, WAVE_HALF_SPAN } from '../../game/encounterGeometry';
 import type { CombatRef } from './sceneTypes';
 import { Book } from './art';
 
@@ -49,14 +49,14 @@ function HazardSlot({ combat, index }: { combat: CombatRef; index: number }) {
       {[-1, 1].map(side => <mesh key={side} position={[0, 0.02, 0]} rotation={[-Math.PI / 2, 0, side * Math.PI / 4]}><planeGeometry args={[0.55, 0.055]} /><meshBasicMaterial color="#ffd4a6" /></mesh>)}
     </group>
     <group ref={wave} position={[0, 0.035, 0]}>
-      <mesh rotation={[-Math.PI / 2, 0, 0]} material={red}><planeGeometry args={[21, 1.7]} /></mesh>
-      {[-0.85, 0.85].map(z => <mesh key={z} position={[0, 0.01, z]} rotation={[-Math.PI / 2, 0, 0]}><planeGeometry args={[21, 0.035]} /><meshBasicMaterial color="#ff8055" toneMapped={false} /></mesh>)}
-      {Array.from({ length: 18 }, (_, i) => <mesh key={i} position={[(i - 8.5) * 1.1, 0.012, 0]} rotation={[-Math.PI / 2, 0, -0.6]}><planeGeometry args={[0.12, 1.45]} /><meshBasicMaterial color="#ff8c5d" transparent opacity={0.5} /></mesh>)}
+      <mesh rotation={[-Math.PI / 2, 0, 0]} material={red}><planeGeometry args={[WAVE_HALF_SPAN * 2, 1.7]} /></mesh>
+      {[-0.85, 0.85].map(z => <mesh key={z} position={[0, 0.01, z]} rotation={[-Math.PI / 2, 0, 0]}><planeGeometry args={[WAVE_HALF_SPAN * 2, 0.035]} /><meshBasicMaterial color="#ff8055" toneMapped={false} /></mesh>)}
+      {Array.from({ length: Math.floor(WAVE_HALF_SPAN * 2 / 1.1) }, (_, i) => <mesh key={i} position={[-WAVE_HALF_SPAN + 0.55 + i * 1.1, 0.012, 0]} rotation={[-Math.PI / 2, 0, -0.6]}><planeGeometry args={[0.12, 1.45]} /><meshBasicMaterial color="#ff8c5d" transparent opacity={0.5} /></mesh>)}
     </group>
     <group ref={scissors}>
       {[left, right].map((blade, i) => <group ref={blade} key={i}>
-        <mesh rotation={[-Math.PI / 2, 0, 0]} material={red}><planeGeometry args={[17.6, 1.3]} /></mesh>
-        {[-0.65, 0.65].map(z => <mesh key={z} position={[0, 0.015, z]} rotation={[-Math.PI / 2, 0, 0]}><planeGeometry args={[17.6, 0.045]} /><meshBasicMaterial color="#ff925f" toneMapped={false} /></mesh>)}
+        <mesh rotation={[-Math.PI / 2, 0, 0]} material={red}><planeGeometry args={[SCISSOR_HALF_SPAN * 2, 1.3]} /></mesh>
+        {[-0.65, 0.65].map(z => <mesh key={z} position={[0, 0.015, z]} rotation={[-Math.PI / 2, 0, 0]}><planeGeometry args={[SCISSOR_HALF_SPAN * 2, 0.045]} /><meshBasicMaterial color="#ff925f" toneMapped={false} /></mesh>)}
       </group>)}
     </group>
     <group ref={book}><Book /></group>

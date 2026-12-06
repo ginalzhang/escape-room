@@ -1,10 +1,13 @@
 import type { EncounterDefinition, EncounterState, Hazard, Point, Point3 } from './encounterTypes';
 
-export const ARENA = { halfWidth: 8.1, front: -0.8, back: 7.4, speed: 5.8, range: 12.5 };
+export const ARENA = { halfWidth: 10.8, front: -0.8, back: 11.5, speed: 5.8, range: 21 };
+export const WAVE_HALF_SPAN = ARENA.halfWidth + 2.4;
+export const WAVE_SPEED = 13.5;
+export const SCISSOR_HALF_SPAN = ARENA.halfWidth + 0.7;
 export const clamp = (value: number, min = 0, max = 1) => Math.max(min, Math.min(max, value));
 export const distance = (a: Point, b: Point) => Math.hypot(a.x - b.x, a.z - b.z);
 export const hazardProgress = (hazard: Hazard, time: number) => (time - hazard.start - hazard.warning) / hazard.duration;
-export const waveX = (hazard: Hazard, time: number) => hazard.direction * (-10.5 + clamp(hazardProgress(hazard, time)) * 21);
+export const waveX = (hazard: Hazard, time: number) => hazard.direction * WAVE_HALF_SPAN * (clamp(hazardProgress(hazard, time)) * 2 - 1);
 export const scissorAngle = (hazard: Hazard, time: number) => 0.56 * (1 - clamp(hazardProgress(hazard, time))) + 0.03;
 
 /** Rendering and collisions share these exact attack shapes. */
@@ -21,7 +24,7 @@ export function hazardContains(hazard: Hazard, point: Point, time: number): bool
     const z = point.z - hazard.at.z;
     const along = x * Math.cos(angle) + z * Math.sin(angle) * side;
     const across = z * Math.cos(angle) - x * Math.sin(angle) * side;
-    return Math.abs(along) < 8.8 && Math.abs(across) < 0.65;
+    return Math.abs(along) < SCISSOR_HALF_SPAN && Math.abs(across) < 0.65;
   });
 }
 
