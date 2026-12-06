@@ -346,7 +346,9 @@ function Props() {
 }
 
 export function TowerScene({ dragLook, roomTurn, onRoomRevealed, onLookAt, onInspect }: SceneControls) {
-  return <Canvas shadows dpr={[1, 1.5]} camera={{ position: START_POSITION, fov: 78, near: 0.05, far: 40 }}>
+  const { state } = useGame();
+  const ended = state.status === 'won' || state.status === 'lost';
+  return <Canvas frameloop={ended ? 'never' : 'always'} shadows dpr={[1, 1.5]} camera={{ position: START_POSITION, fov: 78, near: 0.05, far: 40 }}>
     <group scale={[ROOM_SCALE, 1, ROOM_SCALE]}>
       <RoomShell />
       <TowerArchitecture lockbox={<Lockbox />} />

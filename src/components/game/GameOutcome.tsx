@@ -1,7 +1,7 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, type ReactNode } from 'react';
 import { useGame } from '../../game/useGame';
 
-export function GameOutcome({ onPlayAgain }: { onPlayAgain: () => void }) {
+export function GameOutcome({ onPlayAgain, winScreen }: { onPlayAgain: () => void; winScreen?: ReactNode }) {
   const { room, state, elapsedSeconds } = useGame();
   const playAgainRef = useRef<HTMLButtonElement>(null);
   useEffect(() => {
@@ -28,6 +28,7 @@ export function GameOutcome({ onPlayAgain }: { onPlayAgain: () => void }) {
     </section>
   </div>;
   if (state.status !== 'won') return null;
+  if (winScreen) return <>{winScreen}</>;
   return <div className="outcome-backdrop">
     <section className="outcome" role="dialog" aria-modal="true" aria-labelledby="outcome-title" aria-describedby="outcome-message">
       <span className="outcome-symbol" aria-hidden="true">✧</span>
