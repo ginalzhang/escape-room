@@ -1,0 +1,25 @@
+.inspection-panel .answer-feedback {
+  margin: 8px 0 0;
+  padding: 7px 11px;
+  border-left: 3px solid currentColor;
+  border-radius: 3px;
+}
+
+.inspection-panel .answer-feedback--wrong {
+  color: #813a39;
+  background: #f4e0da;
+}
+
+.inspection-panel .answer-row input[aria-invalid=true] {
+  border-color: #a45e56;
+}
+
+.inspection-panel .answer-feedback--correct {
+  color: #395f43;
+  background: #e4eddd;
+}
+
+.game-app .outcome h2,
+.game-app .outcome-symbol {
+  color: #395f43;
+}

@@ -156,7 +156,7 @@ export function transition(room: RoomDefinition, state: GameState, event: GameEv
     }
     if (!event.answer.trim()) return withFeedback(state, 'info', 'Enter an answer first, then try again.', { puzzleId: puzzle.id });
     if (!isCorrectAnswer(puzzle.answerKind, puzzle.acceptedAnswers, event.answer)) {
-      return withFeedback(state, 'error', 'Not quite. Look at the clues and try again.', { puzzleId: puzzle.id });
+      return withFeedback(state, 'error', puzzle.answerKind === 'code' ? 'Incorrect code. Try again.' : 'Incorrect answer. Try again.', { puzzleId: puzzle.id });
     }
     const solved: GameState = {
       ...state,

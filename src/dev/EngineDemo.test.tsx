@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { rapunzelRoom } from '../data/rapunzelRoom';
@@ -5,13 +6,25 @@ import { GameProvider } from '../game/GameProvider';
 import { EngineDemo } from './EngineDemo';
 
 vi.mock('./TowerScene', () => ({
+  TOWER_SPAWN: [0, 1.65, 2.7],
+  TOWER_CAMERA_FOV: 78,
   TowerScene: ({ onInspect, dragLook }: { onInspect: (id: string) => void; dragLook: boolean }) =>
     <><canvas /><button type="button" disabled={!dragLook} onClick={() => onInspect('wall-clock')}>Inspect clock</button></>,
 }));
 
 vi.mock('./TowerIntro', () => ({
-  TowerIntro: ({ onComplete }: { onComplete: () => void }) =>
-    <button type="button" onClick={onComplete}>Skip introduction</button>,
+  TowerIntro: ({ active, renderScene, onComplete, onDissolved }: {
+    active: boolean;
+    renderScene: (inside: boolean) => ReactNode;
+    onComplete: () => void;
+    onDissolved: () => void;
+  }) => <>
+    {renderScene(true)}
+    {active && <>
+      <button type="button" onClick={onComplete}>Skip introduction</button>
+      <button type="button" onClick={onDissolved}>Finish dialogue</button>
+    </>}
+  </>,
 }));
 
 function startGame() {
@@ -89,4 +102,32 @@ describe('Explore the tower card', () => {
     expect(code.value).toBe('3');
     expect(document.activeElement).toBe(code);
   });
+});
+
+it('reveals the room after the dialogue and starts the clock only on Start', () => {
+  vi.useFakeTimers();
+  render(<GameProvider room={rapunzelRoom}><EngineDemo /></GameProvider>);
+  const scene = screen.getByRole('button', { name: 'Inspect clock' });
+  fireEvent.click(screen.getByRole('button', { name: 'Finish dialogue' }));
+  expect(screen.getByRole('button', { name: 'Inspect clock' })).toBe(scene);
+  expect(screen.queryByRole('button', { name: 'Turn around' })).toBeNull();
+  expect(screen.queryByRole('timer')).toBeNull();
+
+  fireEvent.click(screen.getByRole('button', { name: 'Start the adventure' }));
+  expect(screen.getByRole('timer').getAttribute('aria-label')).toBe('Time remaining: 10:00');
+});
+
+it('marks a wrong code inline and shows a confirmation after a correct retry', () => {
+  startGame();
+  fireEvent.click(screen.getByRole('button', { name: 'Inspect clock' }));
+  const code = screen.getByLabelText('Code');
+  fireEvent.change(code, { target: { value: '4' } });
+  fireEvent.click(screen.getByRole('button', { name: 'Submit' }));
+  expect(screen.getByText('Incorrect code. Try again.').classList.contains('answer-feedback--wrong')).toBe(true);
+  expect(code.getAttribute('aria-invalid')).toBe('true');
+
+  fireEvent.change(code, { target: { value: '3' } });
+  expect(code.getAttribute('aria-invalid')).toBeNull();
+  fireEvent.click(screen.getByRole('button', { name: 'Submit' }));
+  expect(screen.getByText('Correct.').parentElement?.classList.contains('answer-feedback--correct')).toBe(true);
 });

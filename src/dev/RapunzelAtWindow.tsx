@@ -6,7 +6,8 @@ import { RapunzelFigure } from './RapunzelFigure';
 import { RapunzelFragments } from './RapunzelFragments';
 
 const DOORWAY_POSITION = new Vector3(0.72, 18.445, 3.27);
-const INSIDE_POSITION = new Vector3(1.27, 18.445, 2.08);
+// The door swings into the space near z=2.65. Leave Rapunzel well past its reach.
+const INSIDE_POSITION = new Vector3(1.56, 18.445, -2.13);
 const BRAID_ORIGIN: [number, number, number] = [0.102, 0.92, -0.115];
 
 // The upper lock begins under the sculpted hair and shares the figure's origin.
@@ -103,7 +104,7 @@ export function RapunzelAtWindow({ entry, greeting, speaking, shattering, onShat
     const step = MathUtils.smoothstep(entry.current, 0.05, 0.7);
     const turn = MathUtils.smoothstep(entry.current, 0.5, 0.97);
     actor.current.position.lerpVectors(DOORWAY_POSITION, INSIDE_POSITION, step);
-    actor.current.rotation.y = -2.59 * turn;
+    actor.current.rotation.y = -0.35 * turn;
     if (braid.current.morphTargetInfluences) braid.current.morphTargetInfluences[0] = step;
   });
 
