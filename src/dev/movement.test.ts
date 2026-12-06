@@ -1,16 +1,31 @@
 import { describe, expect, it } from 'vitest';
-import { canOccupy, resolveWalk, resolveWalkPosition, walkDirection, walkStep } from './movement';
+import { DESK_X, DESK_Z, canOccupy, resolveWalk, resolveWalkPosition, walkDirection, walkStep } from './movement';
 
 describe('first-person walking bounds', () => {
   it('blocks the tower wall and large furniture but allows sliding', () => {
     expect(canOccupy(4.5, 0)).toBe(false);
-    expect(canOccupy(0, 0)).toBe(false);
+    expect(canOccupy(1.65, -0.2)).toBe(false);
+    expect(canOccupy(DESK_X, DESK_Z)).toBe(false);
+    expect(canOccupy(DESK_X, DESK_Z - 1.25)).toBe(true);
+    expect(canOccupy(-2.45, -2.35)).toBe(true);
     expect(canOccupy(-4.05, -2.2)).toBe(false);
     expect(canOccupy(2.8, 2.5)).toBe(false); // staircase
     expect(canOccupy(2.2, -3.2)).toBe(true); // approach to the clock
     expect(canOccupy(0, 2.5)).toBe(true);
     expect(resolveWalk(0, 2.5, 0, 5)).toEqual([0, 2.5]);
-    expect(resolveWalk(0, 1.2, 0.5, 0.5)).toEqual([0.5, 1.2]);
+    expect(resolveWalk(1.6, 0.85, 1.7, 0.7)).toEqual([1.7, 0.85]);
+  });
+
+  it('lets players walk past either side of the calendar stand', () => {
+    expect(canOccupy(0, 0)).toBe(false);
+    for (const x of [-0.65, 0.65]) {
+      let z = 2.7;
+      while (z > -3.5) {
+        const nextZ = z - 0.1;
+        expect(resolveWalkPosition(x, z, 0, x, nextZ)).toEqual([x, nextZ, 0]);
+        z = nextZ;
+      }
+    }
   });
 
   it.each([
@@ -38,6 +53,20 @@ describe('first-person walking bounds', () => {
     expect(Math.hypot(...diagonal)).toBeCloseTo(Math.hypot(...straight));
     expect(walkStep(1, 0, 5)).toEqual(straight);
     expect(walkStep(0, 0, 0.05)).toEqual([0, 0]);
+  });
+
+  it('accepts a wider approach from the floor and keeps the loft edge closed', () => {
+    const angle = 0.74;
+    let position: [number, number, number] = [3.45 * Math.sin(angle), 3.45 * Math.cos(angle), 0];
+    for (let radius = 3.49; radius <= 3.92; radius += 0.04) {
+      position = resolveWalkPosition(...position, radius * Math.sin(angle), radius * Math.cos(angle));
+      expect(Math.hypot(position[0], position[1])).toBeCloseTo(radius);
+    }
+    expect(position[2]).toBeGreaterThan(0);
+
+    expect(resolveWalkPosition(2.9, -2.63, 2.99, 2.8, -2.72)).toEqual([2.8, -2.72, 2.99]);
+    expect(resolveWalkPosition(0, -2.9, 2.99, 0, -2.81)).toEqual([0, -2.9, 2.99]);
+    expect(resolveWalkPosition(2.8, -3.2, 0, 2.76, -3.24)).toEqual([2.76, -3.24, 0]);
   });
 
   it('lets the player climb the curved stairs, cross the loft, and descend safely', () => {

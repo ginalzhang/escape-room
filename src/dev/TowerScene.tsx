@@ -1,9 +1,10 @@
 import { useCallback, useEffect, useMemo, useRef } from 'react';
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import { PointerLockControls } from 'three/addons/controls/PointerLockControls.js';
-import { BackSide, CanvasTexture, Euler, Object3D, Raycaster, SRGBColorSpace, Vector2 } from 'three';
+import { BackSide, CanvasTexture, Euler, MathUtils, Object3D, Raycaster, SRGBColorSpace, Vector2 } from 'three';
 import { useGame } from '../game/useGame';
-import { movementKeys, resolveWalkPosition, walkDirection, walkStep } from './movement';
+import { DESK_X, DESK_Z, ROOM_SCALE, TABLE_RADIUS, TABLE_X, TABLE_Z, movementKeys, resolveWalkPosition, walkDirection, walkStep } from './movement';
+import { CalendarProp } from './CalendarProp';
 import { TowerArchitecture } from './TowerArchitecture';
 
 const EYE_HEIGHT = 1.65;
@@ -19,13 +20,17 @@ function hotspotOf(object: Object3D): string | null {
   return null;
 }
 
+export type RoomTurn = 'waiting' | 'left' | 'right' | 'done';
+
 interface SceneControls {
   dragLook: boolean;
+  roomTurn?: RoomTurn;
+  onRoomRevealed: () => void;
   onLookAt: (id: string | null) => void;
   onInspect: (id: string) => void;
 }
 
-function FirstPersonRig({ dragLook, onLookAt, onInspect }: SceneControls) {
+function FirstPersonRig({ dragLook, roomTurn, onRoomRevealed, onLookAt, onInspect }: SceneControls) {
   const { camera, gl, scene } = useThree();
   const { state } = useGame();
   const controlsRef = useRef<PointerLockControls | null>(null);
@@ -33,13 +38,15 @@ function FirstPersonRig({ dragLook, onLookAt, onInspect }: SceneControls) {
   const keys = useRef(new Set<string>());
   const lastTarget = useRef<string | null>(null);
   const elevation = useRef(0);
+  const startsFacingDoor = useRef(roomTurn === 'waiting');
+  const turnProgress = useRef(0);
   const canExplore = state.status === 'playing' && !state.activeHotspotId;
   const canvas = gl.domElement;
 
   const findTarget = useCallback((point = CENTER) => {
     camera.updateMatrixWorld();
     raycaster.setFromCamera(point, camera);
-    raycaster.far = 3.2;
+    raycaster.far = 4.1;
     const hit = raycaster.intersectObjects(scene.children, true)[0];
     return hit ? hotspotOf(hit.object) : null;
   }, [camera, raycaster, scene]);
@@ -47,7 +54,7 @@ function FirstPersonRig({ dragLook, onLookAt, onInspect }: SceneControls) {
   useEffect(() => {
     camera.position.set(...START_POSITION);
     elevation.current = 0;
-    camera.rotation.set(0, 0, 0);
+    camera.rotation.set(0, state.sessionId === 0 && startsFacingDoor.current ? Math.PI : 0, 0);
     keys.current.clear();
     lastTarget.current = null;
     onLookAt(null);
@@ -147,6 +154,18 @@ function FirstPersonRig({ dragLook, onLookAt, onInspect }: SceneControls) {
   }, [camera, canExplore, canvas, dragLook, findTarget, onInspect]);
 
   useFrame((_, delta) => {
+    if (roomTurn === 'left' || roomTurn === 'right') {
+      if (turnProgress.current >= 1) return;
+      turnProgress.current = Math.min(1, turnProgress.current + Math.min(delta, 0.1) / 0.95);
+      const turn = MathUtils.smoothstep(turnProgress.current, 0, 1);
+      const direction = roomTurn === 'left' ? 1 : -1;
+      camera.rotation.y = Math.PI * (1 + direction * turn);
+      if (turnProgress.current === 1) {
+        camera.rotation.y = 0;
+        onRoomRevealed();
+      }
+      return;
+    }
     const captured = document.pointerLockElement === canvas;
     const active = canExplore && (dragLook || captured);
     if (!active) {
@@ -160,9 +179,12 @@ function FirstPersonRig({ dragLook, onLookAt, onInspect }: SceneControls) {
       const oldZ = camera.position.z;
       controlsRef.current?.moveForward(forwardDistance);
       controlsRef.current?.moveRight(strafeDistance);
-      const [x, z, floorHeight] = resolveWalkPosition(oldX, oldZ, elevation.current, camera.position.x, camera.position.z);
+      const [x, z, floorHeight] = resolveWalkPosition(
+        oldX / ROOM_SCALE, oldZ / ROOM_SCALE, elevation.current,
+        camera.position.x / ROOM_SCALE, camera.position.z / ROOM_SCALE,
+      );
       elevation.current = floorHeight;
-      camera.position.set(x, EYE_HEIGHT + floorHeight, z);
+      camera.position.set(x * ROOM_SCALE, EYE_HEIGHT + floorHeight, z * ROOM_SCALE);
     }
     const target = captured ? findTarget() : null;
     if (target !== lastTarget.current) { lastTarget.current = target; onLookAt(target); }
@@ -259,13 +281,12 @@ function Lockbox() {
 
 function Props() {
   const { state } = useGame();
-  const calendarLifted = state.collectedItemIds.includes('brass-drawer-key');
   const drawerOpen = state.unlockedHotspotIds.includes('desk-drawer');
   const paperPrinted = state.solvedPuzzleIds.includes('typewriter-word');
   const keypadPowered = state.unlockedHotspotIds.includes('tower-door');
   return <>
-    <group position={[0, 0, 0]}>
-      <mesh position={[0, 0.73, 0]}><cylinderGeometry args={[0.84, 0.84, 0.14, 12]} /><meshStandardMaterial color="#79533e" /></mesh>
+    <group position={[TABLE_X, 0, TABLE_Z]}>
+      <mesh position={[0, 0.73, 0]}><cylinderGeometry args={[TABLE_RADIUS, TABLE_RADIUS, 0.14, 12]} /><meshStandardMaterial color="#79533e" /></mesh>
       <mesh position={[0, 0.36, 0]}><cylinderGeometry args={[0.12, 0.17, 0.72, 10]} /><meshStandardMaterial color="#5f3a2e" /></mesh>
       <group userData={{ hotspotId: 'vintage-typewriter' }} position={[0.24, 0.84, 0.35]}>
         <mesh><boxGeometry args={[0.65, 0.09, 0.44]} /><meshStandardMaterial color="#353a39" /></mesh>
@@ -280,20 +301,20 @@ function Props() {
           <boxGeometry args={[0.42, 0.25, 0.012]} /><meshStandardMaterial color="#f4dfad" />
         </mesh>}
       </group>
+      <mesh position={[0.28, 0.825, -0.17]} rotation={[0, 0.3, 0]}>
+        <boxGeometry args={[0.27, 0.035, 0.34]} /><meshStandardMaterial color="#e6d5ae" />
+      </mesh>
+      <mesh position={[-0.27, 0.865, -0.12]}>
+        <cylinderGeometry args={[0.12, 0.17, 0.13, 10]} /><meshStandardMaterial color="#c5a168" />
+      </mesh>
     </group>
     <group position={[-4.2, 0, -0.5]}>
       <mesh position={[0, 1, 0]}><boxGeometry args={[0.85, 2, 1.65]} /><meshStandardMaterial color="#66443a" /></mesh>
       <mesh position={[0.48, 0.75, 0]}><boxGeometry args={[0.05, 0.9, 0.85]} /><meshStandardMaterial color="#e18446" emissive="#c45225" emissiveIntensity={0.5} /></mesh>
     </group>
-    <group position={[-2.45, 0, -2.35]}>
+    <CalendarProp />
+    <group position={[DESK_X, 0, DESK_Z]} rotation={[0, Math.PI, 0]}>
       <mesh position={[0, 0.56, 0]}><boxGeometry args={[1.35, 1.1, 0.95]} /><meshStandardMaterial color="#76503d" /></mesh>
-      <group userData={{ hotspotId: 'desk-calendar' }} position={[0, 1.19, 0.12]} rotation={[-0.52, 0, 0]}>
-        <mesh><boxGeometry args={[0.57, 0.3, 0.08]} /><meshStandardMaterial color="#553a30" /></mesh>
-        <mesh position={[0, calendarLifted ? 0.055 : 0, 0.05]} rotation={[calendarLifted ? -0.55 : 0, 0, 0]}>
-          <boxGeometry args={[0.51, 0.265, 0.018]} /><meshStandardMaterial color="#f6e1b4" />
-        </mesh>
-        <mesh position={[0, 0.106, 0.065]}><boxGeometry args={[0.48, 0.039, 0.018]} /><meshStandardMaterial color="#a9494a" /></mesh>
-      </group>
       <group userData={{ hotspotId: 'desk-drawer' }} position={[0, 0.91, drawerOpen ? 0.72 : 0.49]}>
         <mesh><boxGeometry args={[1.17, 0.24, drawerOpen ? 0.47 : 0.08]} /><meshStandardMaterial color="#593e34" /></mesh>
         <mesh position={[0, 0, drawerOpen ? 0.25 : 0.052]}>
@@ -324,11 +345,13 @@ function Props() {
   </>;
 }
 
-export function TowerScene({ dragLook, onLookAt, onInspect }: SceneControls) {
-  return <Canvas shadows dpr={[1, 1.5]} camera={{ position: START_POSITION, fov: 72, near: 0.05, far: 40 }}>
-    <RoomShell />
-    <TowerArchitecture lockbox={<Lockbox />} />
-    <Props />
-    <FirstPersonRig dragLook={dragLook} onLookAt={onLookAt} onInspect={onInspect} />
+export function TowerScene({ dragLook, roomTurn, onRoomRevealed, onLookAt, onInspect }: SceneControls) {
+  return <Canvas shadows dpr={[1, 1.5]} camera={{ position: START_POSITION, fov: 78, near: 0.05, far: 40 }}>
+    <group scale={[ROOM_SCALE, 1, ROOM_SCALE]}>
+      <RoomShell />
+      <TowerArchitecture lockbox={<Lockbox />} />
+      <Props />
+    </group>
+    <FirstPersonRig dragLook={dragLook} roomTurn={roomTurn} onRoomRevealed={onRoomRevealed} onLookAt={onLookAt} onInspect={onInspect} />
   </Canvas>;
 }

@@ -31,15 +31,18 @@
 .clues-ribbon { position: relative; z-index: 1; display: flex; justify-content: space-between; align-items: center; gap: 8px; margin: 0 3px -6px -5px; padding: 7px 11px 5px 19px; min-height: 38px; color: var(--brown-text); background: var(--gold); border: 3px solid var(--outline); box-shadow: var(--soft-shadow); clip-path: polygon(0 0, 100% 0, 95% 50%, 100% 100%, 0 100%, 5% 50%); transform: rotate(1.5deg); }
 .clues-ribbon h2 { font: 500 20px 'Grandstander', cursive; margin: 0; }
 .clues-ribbon span { min-width: 51px; padding: 3px 5px 1px; border: 2px solid var(--outline); border-radius: 9px; background: var(--paper); text-align: center; font-size: 13px; white-space: nowrap; }
-.clues-paper { max-height: min(40vh, 300px); overflow: auto; padding: 19px 15px 14px; color: var(--ink); background-color: var(--paper); background-image: repeating-linear-gradient(0deg, transparent 0 27px, #b58b6740 28px 29px); border: 3px solid var(--outline); box-shadow: var(--soft-shadow); transform: rotate(-2deg); animation: note-pop .26s ease-out; }
+.clues-paper { pointer-events: auto; max-height: min(40vh, 300px); overflow: auto; padding: 19px 15px 14px; color: var(--ink); background-color: var(--paper); background-image: repeating-linear-gradient(0deg, transparent 0 27px, #b58b6740 28px 29px); border: 3px solid var(--outline); box-shadow: var(--soft-shadow); transform: rotate(-2deg); animation: note-pop .26s ease-out; }
 .clues-paper ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
 .clues-paper li { display: flex; align-items: flex-start; gap: 8px; font: 500 14px/1.15 'Grandstander', cursive; }
 .clues-paper li:nth-child(2) { transform: rotate(1deg); }
 .clues-paper li:nth-child(3) { transform: rotate(-1deg); }
-.clues-paper li.is-done > span:nth-child(2) { text-decoration: line-through; text-decoration-thickness: 2px; opacity: .68; }
 .clue-box { flex: 0 0 16px; height: 16px; border: 2px solid var(--brown-text); border-radius: 2px; font: 17px/11px 'Patrick Hand', cursive; text-align: center; }
-.clue-lock { flex: 0 0 14px; width: 14px; height: 16px; margin-left: auto; color: var(--outline); }
-.clue-reveal { margin: 12px 0 0; padding-top: 9px; border-top: 1px dashed #7a4a2690; color: var(--ink); font: 17px/1.12 'Patrick Hand', cursive; }
+.clue-reveal { margin: 5px 0 8px; color: var(--ink); font: 17px/1.12 'Patrick Hand', cursive; }
+.next-clue { margin: 0 0 12px; font: 17px/1.2 'Patrick Hand', cursive; }
+.clues-paper:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+.journal-pinned { margin: 0 0 12px; }
+.journal-pinned h3 { margin: 0 0 6px; font: 500 15px 'Grandstander', cursive; }
+.journal-pinned .clue-reference p { font: 18px/1.2 'Patrick Hand', cursive; }
 
 .pause-area { position: absolute; z-index: 3; top: clamp(170px, 27vh, 235px); left: clamp(20px, 5vw, 78px); display: flex; align-items: center; gap: clamp(12px, 3vw, 45px); max-width: calc(100vw - 40px); animation: sign-wobble .35s ease-out both; }
 .signpost { position: relative; width: clamp(188px, 20vw, 253px); min-height: 296px; display: grid; align-content: start; gap: 8px; padding: 16px 0 35px; isolation: isolate; }
@@ -126,12 +129,12 @@
 .intro-controls p { font: 24px/1.1 'Patrick Hand', cursive; }
 .intro-controls__buttons button { border: 3px solid var(--outline); border-radius: 4px; background: var(--wood); color: var(--brown-text); box-shadow: var(--soft-shadow); font: 500 25px 'Grandstander', cursive; }
 .intro-controls__buttons button:hover, .intro-controls__buttons button:active { background: var(--gold); }
-.ghost-dialogue { border: 3px solid var(--outline); border-radius: 4px; background: var(--paper); box-shadow: var(--soft-shadow); color: var(--ink); }
-.ghost-dialogue__name { border: 3px solid var(--outline); background: var(--gold); color: var(--brown-text); font: 500 19px 'Grandstander', cursive; letter-spacing: .04em; }
-.ghost-dialogue__portrait { border: 3px solid var(--outline); background: var(--paper); box-shadow: var(--soft-shadow); }
-.ghost-dialogue p { color: var(--ink); font: 24px/1.25 'Patrick Hand', cursive; }
-.ghost-dialogue__next { color: var(--brown-text); }
-.ghost-dialogue__next small { font: 500 11px 'Grandstander', cursive; }
+.conversation-card { border: 3px solid var(--outline); border-radius: 4px; background: var(--paper); box-shadow: var(--soft-shadow); color: var(--ink); }
+.conversation-card h2 { color: var(--brown-text); font: 500 25px 'Grandstander', cursive; }
+.conversation-card p { color: var(--ink); font: 22px/1.25 'Patrick Hand', cursive; }
+.conversation-actions span { color: var(--outline); }
+.conversation-card .primary, .intro-talk .primary, .room-reveal .primary { border: 3px solid var(--outline); border-radius: 5px; color: var(--brown-text); background: var(--gold); box-shadow: var(--soft-shadow); font: 500 17px 'Grandstander', cursive; }
+.conversation-card .primary:hover, .intro-talk .primary:hover, .room-reveal .primary:hover { background: var(--wood); }
 .outcome-backdrop { background: #2b1d14b8; }
 .outcome, .loss-screen__content { border: 3px solid var(--outline); border-radius: 5px; background: var(--paper); color: var(--ink); box-shadow: var(--soft-shadow); }
 .outcome { transform: rotate(-1deg); }
@@ -165,8 +168,7 @@
   .intro-heading span { font-size: 22px; -webkit-text-stroke-width: 1.5px; }
   .intro-heading small { font-size: 10px; }
   .intro-skip { font-size: 12px; }
-  .ghost-dialogue p { font-size: 18px; }
-  .ghost-dialogue__name { font-size: 14px; }
+  .conversation-card p { font-size: 18px; }
   .loss-screen__content { padding: 20px; }
   .loss-screen h2 { font-size: 39px; }
   .storybook-title { top: 15px; left: 14px; width: calc(100vw - 170px); }

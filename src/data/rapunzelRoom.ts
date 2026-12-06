@@ -1,5 +1,7 @@
 import type { RoomDefinition } from '../game/types';
 
+export const towerCalendar = { month: 'JANUARY', days: 31, clueDay: 4 };
+
 export const rapunzelRoom: RoomDefinition = {
   id: 'rapunzels-clock-tower', title: "Rapunzel's Clock Tower",
   introduction: 'Rapunzel is trapped in an enchanted clock tower. Start with the stopped wall clock and follow the clues before the final chime.',
@@ -7,7 +9,7 @@ export const rapunzelRoom: RoomDefinition = {
   hintPenaltySeconds: 30,
   clues: [
     { id: 'clock-hour', title: 'Wall Clock', text: 'The hands are frozen at three o’clock. An engraving beside the 3 reads “FIRST”.' },
-    { id: 'calendar-date', title: 'Desk Calendar', text: 'The page reads “JANUARY — SECOND”. The 4 is circled and marked “THIRD”.' },
+    { id: 'calendar-date', title: 'Desk Calendar', text: `The page reads “${towerCalendar.month} — SECOND”. The ${towerCalendar.clueDay} is circled and marked “THIRD”.` },
     { id: 'cipher-note', title: 'Cipher Note', text: 'Shift every letter BACK by 1 (B → A): D B O E M F.' },
     { id: 'exit-formula', title: 'Typewriter Slip', text: 'Hour • Month • Day • Word Length.' },
   ],
@@ -20,7 +22,7 @@ export const rapunzelRoom: RoomDefinition = {
       id: 'clock-code', title: 'Wall Clock', answerKind: 'code', acceptedAnswers: ['3'],
       rewardClueIds: ['clock-hour'],
       hint: { id: 'clock-hint', text: 'The short hand tells you the hour. Count clockwise from the top of the clock.' },
-      successMessage: 'A latch clicks. A tiny engraving reads “Check the desk calendar next.”',
+      successMessage: 'A latch clicks. A tiny engraving reads “Check the calendar on the stand in the center of the room.”',
     },
     {
       id: 'lockbox-code', title: 'Bookshelf Iron Lockbox', answerKind: 'code', acceptedAnswers: ['314', '3-1-4'],
@@ -83,6 +85,7 @@ export const rapunzelRoom: RoomDefinition = {
     },
     {
       id: 'tower-door', title: 'Heavy Oak Door', kind: 'exit', puzzleId: 'door-code',
+      referenceClueIds: ['exit-formula'],
       description: 'The keypad is dark. A heavy keyhole sits beside it.',
       requires: { solvedPuzzleIds: ['typewriter-word'] },
       lockedDescription: 'The keypad is dark. Follow the current clue first.',
@@ -96,9 +99,7 @@ export const rapunzelRoom: RoomDefinition = {
 };
 
 export const towerIntroDialogue = [
-  'You found my tower. I feared the path had forgotten me.',
-  'My braid brought you here. I can only stay long enough to show you the way.',
-  'Walk with W, A, S, and D or the arrow keys. Move the mouse to look. Aim at an object and click to inspect it. Press Esc to free the mouse.',
-  'Start at the stopped wall clock. The clues will guide you from there.',
-  'Open the heavy oak door before the final chime. Perhaps I’m only a memory now. If I fade, keep going.',
+  'You made it inside. There’s still time. I can show you where to start.',
+  'Walk with WASD or the arrow keys. Use the mouse to look and click objects to inspect them. Press Esc to free the mouse.',
+  'Start with the stopped wall clock. Follow the clues and open the heavy oak door before the final chime.',
 ];
