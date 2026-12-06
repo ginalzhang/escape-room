@@ -62,36 +62,42 @@ function OakEntranceDoor({ closing, onClosed }: { closing: boolean; onClosed: ()
   </group>;
 }
 
-export function TowerEntrance({ closing, onClosed }: { closing: boolean; onClosed: () => void }) {
+export function TowerEntrance({ closing, onClosed, inside = false }: {
+  closing: boolean;
+  onClosed: () => void;
+  inside?: boolean;
+}) {
   return <>
-    <mesh position={[0, 18.5, 0]} castShadow>
-      <cylinderGeometry args={[2.78, 2.78, 4, 64, 1, true, 0.66, Math.PI * 2 - 0.76]} />
-      <meshStandardMaterial color="#dfcba8" roughness={0.86} side={DoubleSide} />
-    </mesh>
-    <mesh position={[0, 17.195, 0]}>
-      <cylinderGeometry args={[2.73, 2.73, 0.16, 60]} />
-      <meshStandardMaterial color="#a26950" roughness={0.9} />
-    </mesh>
-    <mesh position={[0, 20.38, 0]}>
-      <cylinderGeometry args={[2.69, 2.69, 0.15, 56]} />
-      <meshStandardMaterial color={darkOak} roughness={0.91} />
-    </mesh>
-    {[-0.5, -1.52, 0.55].map(z => <Beam key={z} at={[0, 20.18, z]} size={[4.3, 0.23, 0.19]} />)}
-    {[1.01, 1.55, 2.24].map(radius => <mesh key={radius} position={[0, 17.279, 0]} rotation={[-Math.PI / 2, 0, 0]}>
-      <torusGeometry args={[radius, 0.012, 5, 64]} />
-      <meshStandardMaterial color="#d8b187" roughness={0.9} />
-    </mesh>)}
-    <Beam at={[-1.52, 17.79, 1.53]} size={[0.68, 1.04, 0.32]} color="#6f4a38" />
-    <Beam at={[-1.52, 18.22, 1.34]} size={[0.52, 0.068, 0.3]} color="#976346" />
-    <mesh position={[-1.52, 18.43, 1.33]}>
-      <cylinderGeometry args={[0.065, 0.073, 0.34, 10]} />
-      <meshStandardMaterial color="#f3d4a0" roughness={0.95} />
-    </mesh>
-    <mesh position={[-1.52, 18.65, 1.33]} scale={[0.041, 0.085, 0.041]}>
-      <sphereGeometry args={[1, 12, 9]} />
-      <meshBasicMaterial color="#ffd888" />
-    </mesh>
-    <pointLight position={[-1.42, 18.7, 1.3]} color="#f1b771" intensity={8} distance={5} />
+    {!inside && <>
+      <mesh position={[0, 18.5, 0]} castShadow>
+        <cylinderGeometry args={[2.78, 2.78, 4, 64, 1, true, 0.66, Math.PI * 2 - 0.76]} />
+        <meshStandardMaterial color="#dfcba8" roughness={0.86} side={DoubleSide} />
+      </mesh>
+      <mesh position={[0, 17.195, 0]}>
+        <cylinderGeometry args={[2.73, 2.73, 0.16, 60]} />
+        <meshStandardMaterial color="#a26950" roughness={0.9} />
+      </mesh>
+      <mesh position={[0, 20.38, 0]}>
+        <cylinderGeometry args={[2.69, 2.69, 0.15, 56]} />
+        <meshStandardMaterial color={darkOak} roughness={0.91} />
+      </mesh>
+      {[-0.5, -1.52, 0.55].map(z => <Beam key={z} at={[0, 20.18, z]} size={[4.3, 0.23, 0.19]} />)}
+      {[1.01, 1.55, 2.24].map(radius => <mesh key={radius} position={[0, 17.279, 0]} rotation={[-Math.PI / 2, 0, 0]}>
+        <torusGeometry args={[radius, 0.012, 5, 64]} />
+        <meshStandardMaterial color="#d8b187" roughness={0.9} />
+      </mesh>)}
+      <Beam at={[-1.52, 17.79, 1.53]} size={[0.68, 1.04, 0.32]} color="#6f4a38" />
+      <Beam at={[-1.52, 18.22, 1.34]} size={[0.52, 0.068, 0.3]} color="#976346" />
+      <mesh position={[-1.52, 18.43, 1.33]}>
+        <cylinderGeometry args={[0.065, 0.073, 0.34, 10]} />
+        <meshStandardMaterial color="#f3d4a0" roughness={0.95} />
+      </mesh>
+      <mesh position={[-1.52, 18.65, 1.33]} scale={[0.041, 0.085, 0.041]}>
+        <sphereGeometry args={[1, 12, 9]} />
+        <meshBasicMaterial color="#ffd888" />
+      </mesh>
+      <pointLight position={[-1.42, 18.7, 1.3]} color="#f1b771" intensity={8} distance={5} />
+    </>}
     <OakEntranceDoor closing={closing} onClosed={onClosed} />
   </>;
 }

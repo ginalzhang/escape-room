@@ -18,8 +18,8 @@
 @media(max-width:600px){.loss-screen{padding:24px}.loss-screen::before{width:80vw;right:-20vw;opacity:.06}.loss-screen__clock{width:102px;height:102px}.loss-screen h2{font-size:3.5rem}.loss-screen__message{font-size:.92rem}.loss-screen__progress{gap:15px;padding:14px 10px;font-size:.72rem}.loss-screen__progress strong{font-size:1rem}}
 
 /* Opening scene and dialogue. */
-.tower-intro{position:relative;width:100%;height:100vh;min-height:540px;overflow:hidden;background:#b9b4c4;color:#fff;font-family:'DM Sans',sans-serif}
-.intro-scene{position:absolute;inset:0}.intro-scene canvas{display:block}
+.tower-intro-overlay{position:absolute;inset:0;overflow:hidden;pointer-events:none;color:#fff;font-family:'DM Sans',sans-serif}
+.tower-intro-overlay button,.tower-intro-overlay .conversation-card{pointer-events:auto}
 .intro-vignette{position:absolute;inset:0;pointer-events:none;background:linear-gradient(180deg,#211e30a8 0%,transparent 18%,transparent 62%,#171924a8 100%)}
 .intro-heading{position:absolute;left:clamp(22px,4vw,58px);top:clamp(22px,4vw,46px);display:grid;gap:6px;text-shadow:0 2px 12px #171924a0}
 .intro-heading span{font-family:'Libre Baskerville',Georgia,serif;font-size:clamp(1.25rem,2.5vw,2.25rem);font-weight:700}

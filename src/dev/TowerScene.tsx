@@ -1,7 +1,8 @@
+import type { ReactNode } from 'react';
 import { useCallback, useEffect, useMemo, useRef } from 'react';
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import { PointerLockControls } from 'three/addons/controls/PointerLockControls.js';
-import { BackSide, CanvasTexture, Euler, MathUtils, Object3D, Raycaster, SRGBColorSpace, Vector2 } from 'three';
+import { BackSide, CanvasTexture, Euler, Object3D, Raycaster, SRGBColorSpace, Vector2 } from 'three';
 import { useGame } from '../game/useGame';
 import { DESK_X, DESK_Z, ROOM_SCALE, TABLE_RADIUS, TABLE_X, TABLE_Z, movementKeys, resolveWalkPosition, walkDirection, walkStep } from './movement';
 import { CalendarProp } from './CalendarProp';
@@ -10,7 +11,8 @@ import { TowerDoor } from './TowerDoor';
 import type { EntranceMotion } from './cellarReveal';
 
 const EYE_HEIGHT = 1.65;
-const START_POSITION: [number, number, number] = [0, EYE_HEIGHT, 2.7];
+export const TOWER_SPAWN: [number, number, number] = [0, EYE_HEIGHT, 2.7];
+export const TOWER_CAMERA_FOV = 78;
 const CENTER = new Vector2(0, 0);
 
 function hotspotOf(object: Object3D): string | null {
@@ -22,17 +24,13 @@ function hotspotOf(object: Object3D): string | null {
   return null;
 }
 
-export type RoomTurn = 'waiting' | 'left' | 'right' | 'done';
-
 interface SceneControls {
   dragLook: boolean;
-  roomTurn?: RoomTurn;
-  onRoomRevealed: () => void;
   onLookAt: (id: string | null) => void;
   onInspect: (id: string) => void;
 }
 
-function FirstPersonRig({ dragLook, roomTurn, onRoomRevealed, onLookAt, onInspect }: SceneControls) {
+function FirstPersonRig({ dragLook, onLookAt, onInspect }: SceneControls) {
   const { camera, gl, scene } = useThree();
   const { state } = useGame();
   const controlsRef = useRef<PointerLockControls | null>(null);
@@ -40,8 +38,6 @@ function FirstPersonRig({ dragLook, roomTurn, onRoomRevealed, onLookAt, onInspec
   const keys = useRef(new Set<string>());
   const lastTarget = useRef<string | null>(null);
   const elevation = useRef(0);
-  const startsFacingDoor = useRef(roomTurn === 'waiting');
-  const turnProgress = useRef(0);
   const canExplore = state.status === 'playing' && !state.activeHotspotId;
   const canvas = gl.domElement;
 
@@ -54,9 +50,9 @@ function FirstPersonRig({ dragLook, roomTurn, onRoomRevealed, onLookAt, onInspec
   }, [camera, raycaster, scene]);
 
   useEffect(() => {
-    camera.position.set(...START_POSITION);
+    camera.position.set(...TOWER_SPAWN);
     elevation.current = 0;
-    camera.rotation.set(0, state.sessionId === 0 && startsFacingDoor.current ? Math.PI : 0, 0);
+    camera.rotation.set(0, 0, 0);
     keys.current.clear();
     lastTarget.current = null;
     onLookAt(null);
@@ -156,18 +152,6 @@ function FirstPersonRig({ dragLook, roomTurn, onRoomRevealed, onLookAt, onInspec
   }, [camera, canExplore, canvas, dragLook, findTarget, onInspect]);
 
   useFrame((_, delta) => {
-    if (roomTurn === 'left' || roomTurn === 'right') {
-      if (turnProgress.current >= 1) return;
-      turnProgress.current = Math.min(1, turnProgress.current + Math.min(delta, 0.1) / 0.95);
-      const turn = MathUtils.smoothstep(turnProgress.current, 0, 1);
-      const direction = roomTurn === 'left' ? 1 : -1;
-      camera.rotation.y = Math.PI * (1 + direction * turn);
-      if (turnProgress.current === 1) {
-        camera.rotation.y = 0;
-        onRoomRevealed();
-      }
-      return;
-    }
     const captured = document.pointerLockElement === canvas;
     const active = canExplore && (dragLook || captured);
     if (!active) {
@@ -245,7 +229,6 @@ export function RoomShell() {
   }, []);
   useEffect(() => () => mural?.dispose(), [mural]);
   return <>
-    <color attach="background" args={['#b69a7b']} />
     <ambientLight intensity={1.5} />
     <hemisphereLight args={['#fff4dc', '#6b4439', 1.1]} />
     <pointLight position={[0, 3.5, 0]} intensity={45} color="#ffdc9b" distance={11} />
@@ -281,7 +264,7 @@ function Lockbox() {
   </group>;
 }
 
-export function TowerProps({ entranceMotion }: { entranceMotion?: EntranceMotion }) {
+export function TowerProps({ entranceMotion, showExit = true }: { entranceMotion?: EntranceMotion; showExit?: boolean }) {
   const { state } = useGame();
   const drawerOpen = state.unlockedHotspotIds.includes('desk-drawer');
   const paperPrinted = state.solvedPuzzleIds.includes('typewriter-word');
@@ -335,19 +318,25 @@ export function TowerProps({ entranceMotion }: { entranceMotion?: EntranceMotion
       <mesh position={[0.14, 0, 0.18]}><boxGeometry args={[0.28, 0.054, 0.025]} /><meshStandardMaterial color="#3e3031" /></mesh>
       <mesh position={[0, 0, 0.2]}><sphereGeometry args={[0.048, 12, 12]} /><meshStandardMaterial color="#6b4239" /></mesh>
     </group>
-    <TowerDoor powered={keypadPowered} motion={entranceMotion} />
+    {showExit && <TowerDoor powered={keypadPowered} motion={entranceMotion} />}
   </>;
 }
 
-export function TowerScene({ dragLook, roomTurn, onRoomRevealed, onLookAt, onInspect }: SceneControls) {
+export function TowerScene({ dragLook, onLookAt, onInspect, opening, inside }: SceneControls & {
+  opening?: ReactNode;
+  inside: boolean;
+}) {
   const { state } = useGame();
   const ended = state.status === 'won' || state.status === 'lost';
-  return <Canvas frameloop={ended ? 'never' : 'always'} shadows dpr={[1, 1.5]} camera={{ position: START_POSITION, fov: 78, near: 0.05, far: 40 }}>
-    <group scale={[ROOM_SCALE, 1, ROOM_SCALE]}>
-      <RoomShell />
-      <TowerArchitecture lockbox={<Lockbox />} />
-      <TowerProps />
-    </group>
-    <FirstPersonRig dragLook={dragLook} roomTurn={roomTurn} onRoomRevealed={onRoomRevealed} onLookAt={onLookAt} onInspect={onInspect} />
+  return <Canvas frameloop={ended ? 'never' : 'always'} shadows dpr={[1, 1.5]} camera={{ position: TOWER_SPAWN, fov: TOWER_CAMERA_FOV, near: 0.05, far: 100 }}>
+    {inside && <>
+      <color attach="background" args={['#b69a7b']} />
+      <group scale={[ROOM_SCALE, 1, ROOM_SCALE]}>
+        <RoomShell />
+        <TowerArchitecture lockbox={<Lockbox />} />
+        <TowerProps showExit={!opening} />
+      </group>
+    </>}
+    {opening ?? <FirstPersonRig dragLook={dragLook} onLookAt={onLookAt} onInspect={onInspect} />}
   </Canvas>;
 }
