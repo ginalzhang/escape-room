@@ -8,5 +8,6 @@ const demoRoom = Number.isInteger(testSeconds) && testSeconds > 0 && testSeconds
   : rapunzelRoom;
 
 export default function App() {
-  return <GameProvider room={demoRoom}><EngineDemo /></GameProvider>;
+  const previewBoss = import.meta.env.DEV && new URLSearchParams(window.location.search).has('boss');
+  return <GameProvider room={demoRoom} previewBoss={previewBoss}><EngineDemo /></GameProvider>;
 }

@@ -1,8 +1,10 @@
 import type { GameEvent, GameState, HintDefinition, HotspotDefinition, Requirement, RoomDefinition } from './types';
+import { createEncounter, stepEncounter } from './encounter';
 
 export function createInitialState(): GameState {
   return {
-    status: 'idle', sessionId: 0, startedAt: null, deadlineAt: null, pausedAt: null, totalPausedMs: 0, endedAt: null,
+    status: 'idle', sessionId: 0, startedAt: null, deadlineAt: null, pausedAt: null, totalPausedMs: 0,
+    endedAt: null, lossReason: null, encounter: null,
     collectedClueIds: [], collectedItemIds: [], solvedPuzzleIds: [],
     revealedHintIds: [], activeHotspotId: null, selectedItemId: null, unlockedHotspotIds: [], feedback: null,
   };
@@ -87,24 +89,54 @@ function revealHint(room: RoomDefinition, state: GameState, hint: HintDefinition
 /** Pure transition. Supply epoch milliseconds so callers and tests control the clock. */
 export function transition(room: RoomDefinition, state: GameState, event: GameEvent, now: number): GameState {
   if (event.type === 'RESTART') return start(room, now, state.sessionId + 1);
-  if (state.status === 'playing' && state.pausedAt === null && state.deadlineAt !== null && now >= state.deadlineAt) {
-    return { ...state, status: 'lost', endedAt: state.deadlineAt, activeHotspotId: null,
+  // This is an explicit story shortcut, available only after entering an encounter.
+  if (event.type === 'SKIP_ENCOUNTER' && state.encounter && room.finalEncounter && (state.status === 'boss' || state.status === 'lost')) {
+    return { ...state, status: 'won', endedAt: state.endedAt ?? state.pausedAt ?? now, pausedAt: null, lossReason: null,
+      encounter: { ...state.encounter, phase: 'complete', phaseAt: state.encounter.time - 4, paused: false,
+        assisted: true, hazards: [], projectiles: [], effects: [], coatedTargetId: null, coatedUntil: 0,
+        players: [{ ...state.encounter.players[0], moving: 0 }, { ...state.encounter.players[1], moving: 0 }] },
+      feedback: { kind: 'success', message: room.winMessage } };
+  }
+  if ((state.status === 'playing' || state.status === 'boss') && state.pausedAt === null && state.deadlineAt !== null && now >= state.deadlineAt) {
+    return { ...state, status: 'lost', lossReason: 'time', endedAt: state.deadlineAt, activeHotspotId: null,
       feedback: { kind: 'error', message: room.loseMessage } };
   }
   if (event.type === 'START') {
     return state.status === 'idle' ? start(room, now, state.sessionId + 1) : state;
   }
+  if (event.type === 'PAUSE_ENCOUNTER') {
+    return state.status === 'boss' ? transition(room, state, { type: event.paused ? 'PAUSE' : 'RESUME' }, now) : state;
+  }
   if (event.type === 'PAUSE') {
-    return state.status === 'playing' && state.pausedAt === null ? { ...state, pausedAt: now } : state;
+    return (state.status === 'playing' || state.status === 'boss') && state.pausedAt === null
+      ? { ...state, pausedAt: now, encounter: state.encounter ? { ...state.encounter, paused: true } : null } : state;
   }
   if (event.type === 'RESUME') {
-    if (state.status !== 'playing' || state.pausedAt === null) return state;
+    if ((state.status !== 'playing' && state.status !== 'boss') || state.pausedAt === null) return state;
     const pauseDuration = Math.max(0, now - state.pausedAt);
     return { ...state, pausedAt: null, totalPausedMs: state.totalPausedMs + pauseDuration,
-      deadlineAt: (state.deadlineAt ?? now) + pauseDuration };
+      deadlineAt: (state.deadlineAt ?? now) + pauseDuration,
+      encounter: state.encounter ? { ...state.encounter, paused: false } : null };
   }
   if (event.type === 'TICK') return state;
-  if (state.status !== 'playing' || state.pausedAt !== null) return state;
+  if (state.pausedAt !== null) return state;
+  if (state.status === 'boss' && state.encounter && room.finalEncounter) {
+    if (event.type === 'BEGIN_ENCOUNTER' && !state.encounter.ready)
+      return { ...state, encounter: { ...state.encounter, ready: true }, feedback: null };
+    if (event.type !== 'STEP_ENCOUNTER') return state;
+    const encounter = stepEncounter(room.finalEncounter, state.encounter, event.input, event.delta);
+    if (encounter === state.encounter) return state;
+    if (encounter.players.some(player => player.health <= 0)) return {
+      ...state, encounter, status: 'lost', lossReason: 'health', endedAt: now,
+      feedback: { kind: 'error', message: room.finalEncounter.defeatMessage },
+    };
+    if (encounter.phase === 'complete') return {
+      ...state, encounter, status: 'won', endedAt: now,
+      feedback: { kind: 'success', message: room.winMessage },
+    };
+    return { ...state, encounter };
+  }
+  if (state.status !== 'playing') return state;
 
   if (event.type === 'CLOSE_INSPECTION') {
     return { ...state, activeHotspotId: null, feedback: null };
@@ -194,6 +226,8 @@ export function transition(room: RoomDefinition, state: GameState, event: GameEv
       || (exit?.puzzleId && !state.solvedPuzzleIds.includes(exit.puzzleId))) {
       return withFeedback(state, 'info', 'The door will not open yet.', { hotspotId: exit?.id });
     }
+    if (room.finalEncounter) return { ...state, status: 'boss', activeHotspotId: null, selectedItemId: null,
+      encounter: createEncounter(room.finalEncounter), feedback: { kind: 'info', message: room.finalEncounter.introduction } };
     return { ...state, status: 'won', endedAt: now, activeHotspotId: null,
       feedback: { kind: 'success', message: room.winMessage, hotspotId: exit?.id } };
   }

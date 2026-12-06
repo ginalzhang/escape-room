@@ -115,3 +115,4 @@
   .ending-dialogue, .ending-replay, .ending-blackout { animation: none; }
   .ending-button { transition: none; }
 }
+.ending-combat-report{margin:14px 0 18px;padding-block:11px;border-block:1px solid #97714840}.ending-combat-report dl{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:0}.ending-combat-report dt{font:11px 'DM Sans',sans-serif;color:#795841}.ending-combat-report dd{margin:5px 0 0;font:500 22px 'Grandstander',Georgia,serif;color:#513526}.ending-combat-report p{font-size:15px;line-height:1.25;margin:0 0 10px}.ending-replay:has(.ending-combat-report){max-height:90dvh;overflow:auto}

@@ -1,6 +1,6 @@
 # Rapunzel’s celebration ending
 
-Solving the powered oak door’s final code starts the ending. The game’s win condition and puzzle rules are unchanged.
+Solving the powered oak door’s final code reveals the basement beneath the sunflower rug. Winning the Rat Gothel fight starts this celebration. The **I’m stuck, let me out** button reaches the same ending from the fight, its pause menu, or a boss defeat.
 
 - Rapunzel returns to the tower’s upper terrace, waves, and congratulates the player in a dialogue card. Confetti falls around her.
 - **Yes! Let’s fly** starts a first-person parachute escape. The player’s canopy opens overhead, and Rapunzel glides alongside under her own parachute. After the 14-second descent, the landing screen offers **Play Again**.
@@ -14,7 +14,7 @@ Solving the powered oak door’s final code starts the ending. The game’s win 
 2. Open the address printed in Terminal with `/?previewEnding=1` added, for example `http://localhost:5173/?previewEnding=1`.
 3. Choose **Yes! Let’s fly**. Expect the parachute scene, a landing, and **Play Again**. Click it and expect a fresh room with `10:00` on the clock.
 4. Reload the preview address and choose **No, I’ll stay**. Expect a fade to black and **Play Again**.
-5. The preview is development-only. The normal game reaches the same ending after completing all puzzles and entering `3146` on the powered door keypad.
+5. The preview is development-only. The normal game reaches the same ending after completing all puzzles, entering `3146` on the powered door keypad, and finishing the basement fight (or using its story shortcut).
 
 ## Where to edit
 
@@ -24,6 +24,6 @@ Solving the powered oak door’s final code starts the ending. The game’s win 
 - Parachutes, landscape, confetti, and styling: the other files in `src/dev/ending/`.
 - Shared exterior tower: `src/dev/TowerExterior.tsx`, reused by both the introduction and ending.
 
-The ending does not change the engine in `src/game/`. The hidden room stops drawing frames during an outcome and resumes when the player restarts.
+The ending receives the completed result from `src/game/`. The boss scene unmounts when the celebration starts. The landing and stay screens include team detonations, remaining hearts, and puzzle progress; a skipped fight is identified as a story shortcut. Restart clears the encounter along with the room progress.
 
 Run `npm test` for the game and ending tests, and `npm run build` for TypeScript and the production build.
