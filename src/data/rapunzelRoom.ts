@@ -103,3 +103,28 @@ export const towerIntroDialogue = [
   'Walk with WASD or the arrow keys. Use the mouse to look and click objects to inspect them. Press Esc to free the mouse.',
   'Start with the stopped wall clock. Follow the clues and open the heavy oak door before the final chime.',
 ];
+
+export const towerEnding = {
+  chapter: 'The happily-ever-after',
+  title: 'OMG, CONGRATS!',
+  subtitle: 'YOU COMPLETED IT!',
+  speaker: 'Rapunzel',
+  greeting: 'You did it! Every puzzle, every clue — you found the way out! I knew you could.',
+  invitation: 'Would you like to get out of the tower with me?',
+  invitationNote: 'Two parachutes. One last adventure.',
+  yes: 'Yes! Let’s fly',
+  no: 'No, I’ll stay',
+  flightChapter: 'The great escape',
+  flightTitle: 'And away we go!',
+  flightMessage: '“Look! The whole world is waiting for us!” — Rapunzel',
+  flightDescription: 'You leap from the top of the tower. Your purple parachute opens, and Rapunzel floats beside you down to the meadow.',
+  skipFlight: 'Skip to landing',
+  landedTitle: 'We made it!',
+  landedMessage: 'A soft landing, a new friend, and a whole world to explore. You and Rapunzel are finally free.',
+  stayedTitle: 'Your story can begin again.',
+  stayedMessage: 'You stay in the quiet tower as the lights fade. Your victory is still yours. Another adventure is only a click away.',
+  replayQuestion: 'Ready for another adventure?',
+  playAgain: 'Play Again',
+  timeLabel: 'Your escape time',
+  sceneDescription: 'Rapunzel returns to the top of the tower to celebrate with you as colorful confetti falls.',
+};

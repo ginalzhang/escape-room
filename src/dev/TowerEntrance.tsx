@@ -62,10 +62,10 @@ function OakEntranceDoor({ closing, onClosed }: { closing: boolean; onClosed: ()
   </group>;
 }
 
-export function TowerEntrance({ closing, onClosed, inside }: {
+export function TowerEntrance({ closing, onClosed, inside = false }: {
   closing: boolean;
   onClosed: () => void;
-  inside: boolean;
+  inside?: boolean;
 }) {
   return <>
     {!inside && <>

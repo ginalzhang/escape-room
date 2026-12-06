@@ -2,7 +2,7 @@ import type { GameEvent, GameState, HintDefinition, HotspotDefinition, Requireme
 
 export function createInitialState(): GameState {
   return {
-    status: 'idle', sessionId: 0, startedAt: null, deadlineAt: null, endedAt: null,
+    status: 'idle', sessionId: 0, startedAt: null, deadlineAt: null, pausedAt: null, totalPausedMs: 0, endedAt: null,
     collectedClueIds: [], collectedItemIds: [], solvedPuzzleIds: [],
     revealedHintIds: [], activeHotspotId: null, selectedItemId: null, unlockedHotspotIds: [], feedback: null,
   };
@@ -26,13 +26,13 @@ export function isCorrectAnswer(kind: 'text' | 'code', acceptedAnswers: string[]
 
 export function getRemainingSeconds(state: GameState, now: number): number {
   if (state.status === 'idle') return 0;
-  const at = state.endedAt ?? now;
+  const at = state.endedAt ?? state.pausedAt ?? now;
   return Math.max(0, Math.ceil(((state.deadlineAt ?? at) - at) / 1000));
 }
 
 export function getElapsedSeconds(state: GameState, now: number): number {
   if (state.startedAt === null) return 0;
-  return Math.max(0, Math.floor(((state.endedAt ?? now) - state.startedAt) / 1000));
+  return Math.max(0, Math.floor(((state.endedAt ?? state.pausedAt ?? now) - state.startedAt - state.totalPausedMs) / 1000));
 }
 
 export function getAvailableHotspotIds(room: RoomDefinition, state: GameState): string[] {
@@ -87,15 +87,24 @@ function revealHint(room: RoomDefinition, state: GameState, hint: HintDefinition
 /** Pure transition. Supply epoch milliseconds so callers and tests control the clock. */
 export function transition(room: RoomDefinition, state: GameState, event: GameEvent, now: number): GameState {
   if (event.type === 'RESTART') return start(room, now, state.sessionId + 1);
-  if (state.status === 'playing' && state.deadlineAt !== null && now >= state.deadlineAt) {
+  if (state.status === 'playing' && state.pausedAt === null && state.deadlineAt !== null && now >= state.deadlineAt) {
     return { ...state, status: 'lost', endedAt: state.deadlineAt, activeHotspotId: null,
       feedback: { kind: 'error', message: room.loseMessage } };
   }
   if (event.type === 'START') {
     return state.status === 'idle' ? start(room, now, state.sessionId + 1) : state;
   }
+  if (event.type === 'PAUSE') {
+    return state.status === 'playing' && state.pausedAt === null ? { ...state, pausedAt: now } : state;
+  }
+  if (event.type === 'RESUME') {
+    if (state.status !== 'playing' || state.pausedAt === null) return state;
+    const pauseDuration = Math.max(0, now - state.pausedAt);
+    return { ...state, pausedAt: null, totalPausedMs: state.totalPausedMs + pauseDuration,
+      deadlineAt: (state.deadlineAt ?? now) + pauseDuration };
+  }
   if (event.type === 'TICK') return state;
-  if (state.status !== 'playing') return state;
+  if (state.status !== 'playing' || state.pausedAt !== null) return state;
 
   if (event.type === 'CLOSE_INSPECTION') {
     return { ...state, activeHotspotId: null, feedback: null };

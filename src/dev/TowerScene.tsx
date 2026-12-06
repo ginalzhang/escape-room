@@ -332,7 +332,9 @@ export function TowerScene({ dragLook, onLookAt, onInspect, opening, inside }: S
   opening?: ReactNode;
   inside: boolean;
 }) {
-  return <Canvas shadows dpr={[1, 1.5]} camera={{ position: TOWER_SPAWN, fov: TOWER_CAMERA_FOV, near: 0.05, far: 100 }}>
+  const { state } = useGame();
+  const ended = state.status === 'won' || state.status === 'lost';
+  return <Canvas frameloop={ended ? 'never' : 'always'} shadows dpr={[1, 1.5]} camera={{ position: TOWER_SPAWN, fov: TOWER_CAMERA_FOV, near: 0.05, far: 100 }}>
     {inside && <>
       <color attach="background" args={['#b69a7b']} />
       <group scale={[ROOM_SCALE, 1, ROOM_SCALE]}>

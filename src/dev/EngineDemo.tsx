@@ -4,6 +4,7 @@ import { GameOutcome } from '../components/game/GameOutcome';
 import { useGame } from '../game/useGame';
 import { TowerScene } from './TowerScene';
 import { TowerIntro } from './TowerIntro';
+import { TowerEnding } from './ending/TowerEnding';
 
 const formatTime = (seconds: number) => `${String(Math.floor(seconds / 60)).padStart(2, '0')}:${String(seconds % 60).padStart(2, '0')}`;
 
@@ -17,8 +18,9 @@ const INACTIVITY_MS = 3 * 60 * 1000;
 const activityEvents = ['keydown', 'pointerdown', 'pointermove', 'mousemove', 'wheel'] as const;
 
 export function EngineDemo() {
-  const { room, state, remainingSeconds, availableHotspotIds, actions } = useGame();
+  const { room, state, remainingSeconds, elapsedSeconds, availableHotspotIds, actions } = useGame();
   const [opening, setOpening] = useState<'intro' | 'skipped' | 'room'>('intro');
+  const [previewEnding, setPreviewEnding] = useState(() => import.meta.env.DEV && new URLSearchParams(window.location.search).get('previewEnding') === '1');
   const [answer, setAnswer] = useState('');
   const [answerSubmitted, setAnswerSubmitted] = useState(false);
   const [locked, setLocked] = useState(false);
@@ -26,6 +28,8 @@ export function EngineDemo() {
   const [inactive, setInactive] = useState(false);
   const [preferDrag, setPreferDrag] = useState(false);
   const lockPending = useRef(false);
+  const wasLocked = useRef(false);
+  const suppressUnlockPause = useRef(false);
   const [lookedAtId, setLookedAtId] = useState<string | null>(null);
   const [menuPanel, setMenuPanel] = useState<'hints' | 'settings' | 'leave' | null>(null);
   const [showControls, setShowControls] = useState(true);
@@ -96,7 +100,10 @@ export function EngineDemo() {
   const stopLook = useCallback(() => {
     lockPending.current = false;
     setDragLook(false);
-    if (document.pointerLockElement) document.exitPointerLock();
+    if (document.pointerLockElement) {
+      suppressUnlockPause.current = true;
+      document.exitPointerLock();
+    }
   }, []);
 
   const inspect = useCallback((id: string) => actions.interact(id), [actions]);
@@ -112,13 +119,15 @@ export function EngineDemo() {
   };
 
   const restart = () => {
+    setPreviewEnding(false);
+    setOpening('room');
     setInactive(false);
     actions.restartGame();
     requestLook();
   };
 
   useEffect(() => {
-    if (!playing || inactive) return;
+    if (!playing || inactive || state.pausedAt !== null) return;
     let lastActivity = Date.now();
     const recordActivity = () => { lastActivity = Date.now(); };
     let check = window.setTimeout(checkInactivity, INACTIVITY_MS);
@@ -138,12 +147,15 @@ export function EngineDemo() {
       window.clearTimeout(check);
       for (const event of activityEvents) window.removeEventListener(event, recordActivity);
     };
-  }, [playing, inactive, state.sessionId, stopLook]);
+  }, [playing, inactive, state.pausedAt, state.sessionId, stopLook]);
 
   useEffect(() => {
     const updateLock = () => {
       const canvas = canvasHost.current?.querySelector('canvas');
       const captured = Boolean(canvas && document.pointerLockElement === canvas);
+      if (!captured && wasLocked.current && !suppressUnlockPause.current) actions.pauseGame();
+      wasLocked.current = captured;
+      suppressUnlockPause.current = false;
       setLocked(captured);
       if (captured) {
         lockPending.current = false;
@@ -154,7 +166,11 @@ export function EngineDemo() {
     };
     const onLockError = () => { if (lockPending.current) startDragLook(); };
     const stopWhenHidden = () => { if (document.hidden) stopLook(); };
-    const onKey = (event: KeyboardEvent) => { if (event.key === 'Escape' && dragLook) stopLook(); };
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key !== 'Escape' || !playing || active || inactive || (!dragLook && !locked)) return;
+      actions.pauseGame();
+      stopLook();
+    };
     document.addEventListener('pointerlockchange', updateLock);
     document.addEventListener('pointerlockerror', onLockError);
     window.addEventListener('keydown', onKey);
@@ -167,7 +183,7 @@ export function EngineDemo() {
       window.removeEventListener('blur', stopLook);
       document.removeEventListener('visibilitychange', stopWhenHidden);
     };
-  }, [dragLook, startDragLook, stopLook]);
+  }, [actions, active, dragLook, inactive, locked, playing, startDragLook, stopLook]);
 
   useEffect(() => {
     if (!playing || active) stopLook();
@@ -198,6 +214,8 @@ export function EngineDemo() {
     actions.startGame();
     requestLook();
   };
+
+  if (previewEnding) return <TowerEnding elapsedSeconds={0} onPlayAgain={restart} />;
 
   return <div className="game-app">
     <TowerIntro active={opening === 'intro'} onComplete={skipIntro} onDissolved={revealRoom}
@@ -241,7 +259,7 @@ export function EngineDemo() {
 
     {playing && !active && !inactive && !locked && !dragLook && <div className="pause-area">
       <nav className="signpost" aria-label="Pause menu"><span className="signpost-nail" aria-hidden="true" />
-        <button className="sign-plank sign-plank--main" aria-label="Resume exploring" onClick={() => { setMenuPanel(null); requestLook(); }}><KeyIcon /> Resume</button>
+        <button className="sign-plank sign-plank--main" aria-label="Resume exploring" onClick={() => { setMenuPanel(null); actions.resumeGame(); requestLook(); }}><KeyIcon /> Resume</button>
         <button className="sign-plank" onClick={() => setMenuPanel(menuPanel === 'hints' ? null : 'hints')}>Hints</button>
         <button className="sign-plank" onClick={() => setMenuPanel(menuPanel === 'settings' ? null : 'settings')}>Settings</button>
         <button className="sign-plank" onClick={() => setMenuPanel(menuPanel === 'leave' ? null : 'leave')}>Leave tower</button>
@@ -328,6 +346,6 @@ export function EngineDemo() {
     {playing && debugShortcuts && <aside className="debug-shortcuts" inert={inactive}><span>Development only</span>{availableHotspots.map(hotspot => <button className="debug-hotspot" key={hotspot.id} onClick={() => inspect(hotspot.id)}>{hotspot.title}</button>)}</aside>}
     {playing && state.feedback && state.feedback.message !== hintText
       && (state.feedback !== puzzleFeedback || state.feedback.kind === 'info') && <p className={`game-feedback ${state.feedback.kind}`} role="status" aria-live="polite">{state.feedback.message}</p>}
-    <GameOutcome onPlayAgain={restart} />
+    <GameOutcome onPlayAgain={restart} winScreen={<TowerEnding elapsedSeconds={elapsedSeconds} onPlayAgain={restart} />} />
   </div>;
 }
