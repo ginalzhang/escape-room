@@ -14,6 +14,7 @@ The `?boss`, `?debug`, `?demoSeconds=4`, and `?previewEnding=1` shortcuts are av
 
 ## What to expect
 
+- The walkable arena is 21.6 units wide and 12.3 units deep, twice its original floor area. Both cameras sit farther back with a wider view, and scenery stays outside the movement space. Tools reach the boss from the rear corners; warned rat formations cross the full room at their original running speed.
 - **Swarm shield:** coat and spark the rats, then coat and spark Gothel’s exposed pendant. Her guard returns between hits. Repeat three times.
 - **Rat hunt:** Gothel moves while rat waves cross the floor, scissor formations close, and books land on marked spots. Move out of the red warnings. After each attack, the pendant opens briefly for another combined hit.
 - **Chandelier:** Gothel retreats under the chandelier. Coat its glowing chain, then spark it. Watch the chandelier fall and the basement exit open before the celebration begins.

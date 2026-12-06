@@ -121,6 +121,41 @@ describe('cooperative encounter', () => {
     expect(edge).toEqual({ x: ARENA.halfWidth, z: ARENA.back });
   });
 
+  it('lets both players move beyond the old side and rear limits', () => {
+    const right = movePlayer({ x: 8.1, z: 7.4 }, 1, 1, 0.6);
+    const left = movePlayer({ x: -8.1, z: 7.4 }, -1, 1, 0.6);
+    expect(right.x).toBeGreaterThan(8.1);
+    expect(left.x).toBeLessThan(-8.1);
+    expect(right.z).toBeGreaterThan(7.4);
+    expect(left.z).toBeGreaterThan(7.4);
+    expect(right.x).toBeLessThanOrEqual(ARENA.halfWidth);
+    expect(right.z).toBeLessThanOrEqual(ARENA.back);
+  });
+
+  it('can detonate the weak spot and chandelier from the expanded rear corners', () => {
+    for (const phase of ['hunt', 'finisher'] as const) {
+      const initial: EncounterState = { ...ready(), phase, phaseAt: -2, nextAttackAt: 100,
+        boss: { x: phase === 'hunt' ? 3.5 : 0, z: -3.6 }, exposedUntil: phase === 'hunt' ? 2.7 : 0 };
+      initial.players[0] = { ...initial.players[0], x: -ARENA.halfWidth, z: ARENA.back };
+      initial.players[1] = { ...initial.players[1], x: ARENA.halfWidth, z: ARENA.back };
+      const detonated = until(initial, s => s.stats.combos === 1);
+      expect(detonated.players.map(p => p.health)).toEqual([4, 4]);
+      if (phase === 'hunt') expect(detonated.huntHits).toBe(1);
+      else expect(detonated.phase).toBe('falling');
+    }
+  });
+
+  it('warns and reaches players at both new side edges with the expanded rat waves', () => {
+    let state: EncounterState = { ...ready(), phase: 'hunt', nextAttackAt: 0 };
+    state.players[0] = { ...state.players[0], x: ARENA.halfWidth, z: ARENA.back };
+    state.players[1] = { ...state.players[1], x: -ARENA.halfWidth, z: ARENA.front };
+    state = advance(state, 1.2);
+    expect(state.players.map(p => p.health)).toEqual([4, 4]);
+    expect(state.hazards.map(h => h.at.z)).toEqual([ARENA.back, ARENA.front]);
+    state = advance(state, 2.8);
+    expect(state.players.map(p => p.health)).toEqual([3, 3]);
+  });
+
   it('only hits the advertised area after the warning and protects a player from repeated contact', () => {
     const hazard: Hazard = { id: 1, kind: 'book', start: 0, warning: 0.2, duration: 1, at: { x: -3.1, z: 5.2 }, from: { x: 0, z: -3.6 }, direction: 1, hitPlayers: [] };
     expect(hazardContains(hazard, hazard.at, 0.1)).toBe(false);

@@ -43,14 +43,14 @@ export const Atmosphere = memo(function Atmosphere({ combat }: { combat: CombatR
   useFrame(() => { if (points.current) points.current.rotation.y = combat.current.time * 0.018; });
   return <>
     <color attach="background" args={['#30242b']} />
-    <fog attach="fog" args={['#30242b', 18, 40]} />
+    <fog attach="fog" args={['#30242b', 24, 48]} />
     <hemisphereLight args={['#dfcbb3', '#4d4050', 1.35]} />
-    <directionalLight position={[-5, 9, 7]} color="#ffcb92" intensity={3.1} castShadow
-      shadow-mapSize={[1024, 1024]} shadow-camera-left={-13} shadow-camera-right={13} shadow-camera-top={13} shadow-camera-bottom={-13}
-      shadow-camera-near={0.5} shadow-camera-far={40} shadow-bias={-0.0002} shadow-normalBias={0.04} />
+    <directionalLight position={[-7, 11, 9]} color="#ffcb92" intensity={3.1} castShadow
+      shadow-mapSize={[1024, 1024]} shadow-camera-left={-18} shadow-camera-right={18} shadow-camera-top={18} shadow-camera-bottom={-18}
+      shadow-camera-near={0.5} shadow-camera-far={50} shadow-bias={-0.0002} shadow-normalBias={0.04} />
     <directionalLight position={[4, 6, -8]} color="#9ebbd8" intensity={2.2} />
-    <pointLight position={[-8, 3.8, -4]} color="#ff9e4b" intensity={160} distance={18} decay={2} />
-    <pointLight position={[8, 3.8, 2]} color="#f5ad66" intensity={120} distance={18} decay={2} />
+    <pointLight position={[-11, 3.8, -4]} color="#ff9e4b" intensity={160} distance={24} decay={2} />
+    <pointLight position={[11, 3.8, 6]} color="#f5ad66" intensity={120} distance={24} decay={2} />
     <pointLight position={[0, 5.8, -3.6]} color="#ffd596" intensity={95} distance={14} decay={2} />
     <points ref={points} frustumCulled={false}>
       <bufferGeometry><primitive attach="attributes-position" object={positions} /></bufferGeometry>
