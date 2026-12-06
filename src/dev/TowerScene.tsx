@@ -6,6 +6,8 @@ import { useGame } from '../game/useGame';
 import { DESK_X, DESK_Z, ROOM_SCALE, TABLE_RADIUS, TABLE_X, TABLE_Z, movementKeys, resolveWalkPosition, walkDirection, walkStep } from './movement';
 import { CalendarProp } from './CalendarProp';
 import { TowerArchitecture } from './TowerArchitecture';
+import { TowerDoor } from './TowerDoor';
+import type { EntranceMotion } from './cellarReveal';
 
 const EYE_HEIGHT = 1.65;
 const START_POSITION: [number, number, number] = [0, EYE_HEIGHT, 2.7];
@@ -192,7 +194,7 @@ function FirstPersonRig({ dragLook, roomTurn, onRoomRevealed, onLookAt, onInspec
   return null;
 }
 
-function RoomShell() {
+export function RoomShell() {
   const posts = Array.from({ length: 12 }, (_, i) => i * Math.PI / 6);
   const mural = useMemo(() => {
     const canvas = document.createElement('canvas');
@@ -279,7 +281,7 @@ function Lockbox() {
   </group>;
 }
 
-function Props() {
+export function TowerProps({ entranceMotion }: { entranceMotion?: EntranceMotion }) {
   const { state } = useGame();
   const drawerOpen = state.unlockedHotspotIds.includes('desk-drawer');
   const paperPrinted = state.solvedPuzzleIds.includes('typewriter-word');
@@ -333,15 +335,7 @@ function Props() {
       <mesh position={[0.14, 0, 0.18]}><boxGeometry args={[0.28, 0.054, 0.025]} /><meshStandardMaterial color="#3e3031" /></mesh>
       <mesh position={[0, 0, 0.2]}><sphereGeometry args={[0.048, 12, 12]} /><meshStandardMaterial color="#6b4239" /></mesh>
     </group>
-    <group userData={{ hotspotId: 'tower-door' }} position={[0, 1.5, 4.96]} rotation={[0, Math.PI, 0]}>
-      <mesh><boxGeometry args={[1.75, 3, 0.16]} /><meshStandardMaterial color="#5e3d35" /></mesh>
-      <mesh position={[0, 0, 0.09]}><boxGeometry args={[1.47, 2.75, 0.05]} /><meshStandardMaterial color="#8e5940" /></mesh>
-      <mesh position={[0.52, -0.17, 0.14]}><sphereGeometry args={[0.1, 10, 10]} /><meshStandardMaterial color="#ddad62" metalness={0.6} /></mesh>
-      <mesh position={[0.52, 0.24, 0.16]}><boxGeometry args={[0.28, 0.37, 0.11]} /><meshStandardMaterial color="#3d3536" /></mesh>
-      <mesh position={[0.52, 0.32, 0.225]}><boxGeometry args={[0.19, 0.1, 0.024]} />
-        <meshStandardMaterial color={keypadPowered ? '#b9d49d' : '#635653'} emissive={keypadPowered ? '#6d9f4f' : '#000000'} />
-      </mesh>
-    </group>
+    <TowerDoor powered={keypadPowered} motion={entranceMotion} />
   </>;
 }
 
@@ -352,7 +346,7 @@ export function TowerScene({ dragLook, roomTurn, onRoomRevealed, onLookAt, onIns
     <group scale={[ROOM_SCALE, 1, ROOM_SCALE]}>
       <RoomShell />
       <TowerArchitecture lockbox={<Lockbox />} />
-      <Props />
+      <TowerProps />
     </group>
     <FirstPersonRig dragLook={dragLook} roomTurn={roomTurn} onRoomRevealed={onRoomRevealed} onLookAt={onLookAt} onInspect={onInspect} />
   </Canvas>;

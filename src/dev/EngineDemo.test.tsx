@@ -14,6 +14,13 @@ vi.mock('./TowerIntro', () => ({
     <button type="button" onClick={onComplete}>Skip introduction</button>,
 }));
 
+vi.mock('./BossArena', () => ({ BossArena: () => <div>3D arena</div> }));
+vi.mock('./BasementTransition', () => ({
+  BasementTransition: ({ onComplete }: { onComplete: () => void }) =>
+    <button onClick={onComplete}>Skip reveal</button>,
+}));
+vi.mock('./ending/EndingScene', () => ({ EndingScene: () => <div>Ending terrace</div> }));
+
 function startGame() {
   vi.useFakeTimers();
   render(<GameProvider room={rapunzelRoom}><EngineDemo /></GameProvider>);
@@ -88,5 +95,23 @@ describe('Explore the tower card', () => {
     expect(idleCard()).toBeNull();
     expect(code.value).toBe('3');
     expect(document.activeElement).toBe(code);
+  });
+});
+
+describe('boss ending integration', () => {
+  it('takes the story shortcut into the existing celebration, choices, report, and a fresh room', () => {
+    vi.useFakeTimers();
+    render(<GameProvider room={rapunzelRoom} previewBoss><EngineDemo /></GameProvider>);
+    fireEvent.click(screen.getByRole('button', { name: 'Skip reveal' }));
+    fireEvent.click(screen.getByRole('button', { name: 'I’m stuck, let me out' }));
+    expect(screen.getByRole('heading', { name: /OMG, CONGRATS!/ })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Yes! Let’s fly' })).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'No, I’ll stay' }));
+    advance(1200);
+    expect(screen.getByText(rapunzelRoom.finalEncounter!.ui.assistedLabel)).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Play Again' }));
+    expect(screen.getByRole('timer').getAttribute('aria-label')).toBe('Time remaining: 10:00');
+    expect(screen.getByText('0 / 4')).toBeTruthy();
+    expect(screen.queryByRole('heading', { name: /OMG, CONGRATS!/ })).toBeNull();
   });
 });

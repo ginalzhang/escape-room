@@ -2,6 +2,8 @@ import type { ReactNode } from 'react';
 import { CatmullRomCurve3, DoubleSide, Vector3 } from 'three';
 
 import { CHAIR_X, CHAIR_Z } from './movement';
+import { CellarEntrance } from './CellarEntrance';
+import type { EntranceMotion } from './cellarReveal';
 
 const WOOD = '#4b3029';
 const WOOD_LIGHT = '#754b39';
@@ -140,7 +142,7 @@ function Furnishings({ lockbox }: { lockbox?: ReactNode }) {
   </group>;
 }
 
-export function TowerArchitecture({ lockbox }: { lockbox?: ReactNode }) {
+export function TowerArchitecture({ lockbox, entranceMotion }: { lockbox?: ReactNode; entranceMotion?: EntranceMotion }) {
   return <group>
     <FloorPattern />
     <TimberArches />
@@ -150,5 +152,6 @@ export function TowerArchitecture({ lockbox }: { lockbox?: ReactNode }) {
     <Window x={3.65} z={-3.35} />
     <Curtains />
     <Furnishings lockbox={lockbox} />
+    <CellarEntrance motion={entranceMotion} />
   </group>;
 }

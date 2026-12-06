@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import { towerEnding as text } from '../../data/rapunzelRoom';
 import { Confetti } from './Confetti';
 import { EndingScene } from './EndingScene';
@@ -6,7 +6,7 @@ import './ending.css';
 
 type EndingPhase = 'celebration' | 'flying' | 'landed' | 'fading' | 'stayed';
 
-export function TowerEnding({ elapsedSeconds, onPlayAgain }: { elapsedSeconds: number; onPlayAgain: () => void }) {
+export function TowerEnding({ elapsedSeconds, onPlayAgain, resultDetails }: { elapsedSeconds: number; onPlayAgain: () => void; resultDetails?: ReactNode }) {
   const [phase, setPhase] = useState<EndingPhase>('celebration');
   const [reducedMotion, setReducedMotion] = useState(() => window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false);
   const primaryButton = useRef<HTMLButtonElement>(null);
@@ -77,6 +77,7 @@ export function TowerEnding({ elapsedSeconds, onPlayAgain }: { elapsedSeconds: n
         <h1 id="ending-replay-title">{phase === 'landed' ? text.landedTitle : text.stayedTitle}</h1>
         <p>{phase === 'landed' ? text.landedMessage : text.stayedMessage}</p>
         <div className="ending-time"><span>{text.timeLabel}</span><strong>{Math.floor(elapsedSeconds / 60)}m {String(elapsedSeconds % 60).padStart(2, '0')}s</strong></div>
+        {resultDetails}
         <p className="ending-replay-question">{text.replayQuestion}</p>
         <button ref={primaryButton} className="ending-button ending-button--yes" onClick={onPlayAgain}>{text.playAgain}<span aria-hidden="true"> ↻</span></button>
       </section>

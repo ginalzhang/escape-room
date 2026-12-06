@@ -5,6 +5,8 @@ import { TowerScene } from './TowerScene';
 import type { RoomTurn } from './TowerScene';
 import { TowerIntro } from './TowerIntro';
 import { TowerEnding } from './ending/TowerEnding';
+import { RatBossFight } from './RatBossFight';
+import { EncounterReport } from '../components/game/EncounterReport';
 
 const formatTime = (seconds: number) => `${String(Math.floor(seconds / 60)).padStart(2, '0')}:${String(seconds % 60).padStart(2, '0')}`;
 
@@ -224,6 +226,8 @@ export function EngineDemo() {
   if (state.status === 'idle' && !introComplete) {
     return <TowerIntro onComplete={finishIntro} onDissolved={showDoor} />;
   }
+  if (state.encounter && state.status === 'won') return <TowerEnding elapsedSeconds={elapsedSeconds} onPlayAgain={restart} resultDetails={<EncounterReport />} />;
+  if (state.encounter) return <><RatBossFight key={state.sessionId} /><GameOutcome onPlayAgain={restart} /></>;
 
   return <div className="game-app">
     <div className="scene-host" ref={canvasHost} aria-label="First-person tower room">
