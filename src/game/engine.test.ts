@@ -32,6 +32,21 @@ function powerDoor() {
 }
 
 describe('game engine', () => {
+  it('freezes the clock while paused and moves the deadline on resume', () => {
+    const paused = apply(start(), { type: 'PAUSE' }, t0 + 1_250);
+    expect(getRemainingSeconds(paused, t0 + 700_000)).toBe(599);
+    expect(getElapsedSeconds(paused, t0 + 700_000)).toBe(1);
+    expect(apply(paused, { type: 'TICK' }, t0 + 700_000)).toBe(paused);
+    expect(apply(paused, { type: 'INTERACT', hotspotId: 'wall-clock' }, t0 + 700_000)).toBe(paused);
+
+    const resumed = apply(paused, { type: 'RESUME' }, t0 + 701_250);
+    expect(resumed.deadlineAt).toBe(t0 + 1_300_000);
+    expect(getRemainingSeconds(resumed, t0 + 701_250)).toBe(599);
+    expect(getElapsedSeconds(resumed, t0 + 701_250)).toBe(1);
+    expect(getRemainingSeconds(resumed, t0 + 702_500)).toBe(598);
+    expect(apply(resumed, { type: 'TICK' }, t0 + 1_300_000).status).toBe('lost');
+  });
+
   it('reveals the calendar only after the clock answer, then the key on closer inspection', () => {
     const initial = start();
     expect(getAvailableHotspotIds(room, initial)).toEqual(['wall-clock']);

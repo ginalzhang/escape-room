@@ -83,6 +83,8 @@ export interface GameState {
   sessionId: number;
   startedAt: number | null;
   deadlineAt: number | null;
+  pausedAt: number | null;
+  totalPausedMs: number;
   endedAt: number | null;
   collectedClueIds: string[];
   collectedItemIds: string[];
@@ -98,6 +100,8 @@ export type GameEvent =
   | { type: 'START' }
   | { type: 'RESTART' }
   | { type: 'TICK' }
+  | { type: 'PAUSE' }
+  | { type: 'RESUME' }
   | { type: 'INTERACT'; hotspotId: string }
   | { type: 'CLOSE_INSPECTION' }
   | { type: 'INSPECT_CLOSER' }
@@ -111,6 +115,8 @@ export type GameEvent =
 export interface GameActions {
   startGame(): void;
   restartGame(): void;
+  pauseGame(): void;
+  resumeGame(): void;
   interact(hotspotId: string): void;
   closeInspection(): void;
   inspectCloser(): void;

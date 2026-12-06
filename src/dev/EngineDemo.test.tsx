@@ -6,7 +6,7 @@ import { EngineDemo } from './EngineDemo';
 
 vi.mock('./TowerScene', () => ({
   TowerScene: ({ onInspect, dragLook }: { onInspect: (id: string) => void; dragLook: boolean }) =>
-    <button type="button" disabled={!dragLook} onClick={() => onInspect('wall-clock')}>Inspect clock</button>,
+    <><canvas /><button type="button" disabled={!dragLook} onClick={() => onInspect('wall-clock')}>Inspect clock</button></>,
 }));
 
 vi.mock('./TowerIntro', () => ({
@@ -42,6 +42,33 @@ describe('Explore the tower card', () => {
     expect(idleCard()).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: 'Resume exploring' }));
     expect((screen.getByRole('button', { name: 'Inspect clock' }) as HTMLButtonElement).disabled).toBe(false);
+  });
+
+  it('keeps the timer still after Escape until Resume is clicked', () => {
+    startGame();
+    advance(1250);
+    expect(screen.getByRole('timer').getAttribute('aria-label')).toBe('Time remaining: 09:59');
+    fireEvent.keyDown(window, { key: 'Escape' });
+    advance(600_000);
+    expect(screen.getByRole('timer').getAttribute('aria-label')).toBe('Time remaining: 09:59');
+    expect(screen.getByRole('button', { name: 'Resume exploring' })).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Resume exploring' }));
+    advance(1000);
+    expect(screen.getByRole('timer').getAttribute('aria-label')).toBe('Time remaining: 09:58');
+  });
+
+  it('also pauses when Escape releases browser pointer lock', () => {
+    startGame();
+    const canvas = document.querySelector('canvas');
+    Object.defineProperty(document, 'pointerLockElement', { configurable: true, value: canvas });
+    fireEvent(document, new Event('pointerlockchange'));
+    advance(1250);
+    Object.defineProperty(document, 'pointerLockElement', { configurable: true, value: null });
+    fireEvent(document, new Event('pointerlockchange'));
+    advance(600_000);
+    expect(screen.getByRole('timer').getAttribute('aria-label')).toBe('Time remaining: 09:59');
+    expect(screen.getByRole('button', { name: 'Resume exploring' })).toBeTruthy();
+    Reflect.deleteProperty(document, 'pointerLockElement');
   });
 
   it('waits three minutes since the last input and preserves an unfinished answer', () => {
